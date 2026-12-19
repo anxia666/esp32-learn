@@ -27,6 +27,7 @@ pre{background:#0b1016;border:1px solid #21262d;border-radius:8px;padding:10px;f
 .pbtn:hover{background:#30363d}.pbtn.on{background:#1f6feb;border-color:#1f6feb}
 .hint{color:#7d8590;font-size:12px;padding:0 6px}
 textarea{width:100%;height:190px;background:#0b1016;border:1px solid #21262d;color:#c9d1d9;border-radius:8px;font:11.5px/1.45 ui-monospace,Menlo,monospace;padding:8px;resize:vertical}
+.stepbox{margin-top:8px;background:#0f141a;border:1px solid #30363d;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#c9d1d9;line-height:1.7}
 .codehdr{font-weight:700;margin:12px 0 6px;font-size:14px}
 .simlog{white-space:pre-wrap;color:#3ddc97;font-size:12px;min-height:16px;margin-top:6px}
 #tooltip{position:fixed;display:none;pointer-events:none;z-index:10;background:#0b1016ee;border:1px solid #3ddc97;color:#e6edf3;border-radius:6px;padding:3px 8px;font-size:12px}
@@ -111,7 +112,8 @@ const SCENES_MHC={
    {type:'led', name:'色温 PWM', pin:4, pinLabel:'IO4', color:0xffaa33, hex:'#ffaa33', x:-0.8, mos:true},
    {type:'led', name:'亮度 PWM', pin:6, pinLabel:'IO6', color:0x99ccff, hex:'#99ccff', x:0.8, mos:true}
   ],
-  code:'#define TEMP 4\n#define BRIGHT 6\n\nvoid setup(){\n  ledcAttach(TEMP, 1000, 10);\n  ledcAttach(BRIGHT, 1000, 10);\n}\n\nvoid loop(){\n  ledcWrite(TEMP, 512);\n  ledcWrite(BRIGHT, 800);\n  delay(1000);\n}'
+  code:'#define TEMP 4\n#define BRIGHT 6\n\nvoid setup(){\n  ledcAttach(TEMP, 1000, 10);\n  ledcAttach(BRIGHT, 1000, 10);\n}\n\nvoid loop(){\n  ledcWrite(TEMP, 512);\n  ledcWrite(BRIGHT, 800);\n  delay(1000);\n}',
+  steps:['① 色温：IO4 → 220Ω → IRLZ44N①的 G','② IRLZ44N①：S → GND · D → 灯珠− · G–S 并 10k','③ 亮度：IO6 → 220Ω → IRLZ44N②的 G','④ IRLZ44N②：S → GND · D → 灯珠− · G–S 并 10k','⑤ 灯珠+ → 24V DC+；24V GND、ESP GND、两个 S 全部共地']
  },
  blink:{
   title:'闪灯 · MHCWB6S',
@@ -262,6 +264,9 @@ function loadScene(key){
           const gm=new THREE.Mesh(new THREE.BoxGeometry(0.30,0.12,0.5), new THREE.MeshStandardMaterial({color:0x222831,roughness:0.7}));
           gm.position.set(pt.x,0.12,1.95); dyn.add(gm);
           const tg=sprite('IRLZ44N','#ffb02e'); tg.scale.set(0.9,0.18,1); tg.position.set(pt.x,0.34,1.95); dyn.add(tg);
+          const gl=sprite('G','#3ddc97'); gl.scale.set(0.32,0.07,1); gl.position.set(pt.x-0.26,0.24,1.95); dyn.add(gl);
+          const dl=sprite('D','#ffb02e'); dl.scale.set(0.32,0.07,1); dl.position.set(pt.x,0.24,2.28); dyn.add(dl);
+          const sl=sprite('S','#58a6ff'); sl.scale.set(0.32,0.07,1); sl.position.set(pt.x,0.24,1.62); dyn.add(sl);
           wire(new THREE.Vector3(p.position.x,0.3,p.position.z), new THREE.Vector3(pt.x,0.22,1.95), pt.color);
           wire(new THREE.Vector3(pt.x,0.22,2.2), new THREE.Vector3(pt.x,0.22,2.55), pt.color);
           addResistor(pt.x+0.35,2.1,'10k');
@@ -282,6 +287,7 @@ function renderPanel(sc){
   sc.parts.forEach(function(pt){
     h+='<div class="pinrow"><span class="dot" style="background:'+pt.hex+'"></span>'+pt.name+'<b>'+(pt.pinLabel||('GPIO '+pt.pin))+'</b></div>';
   });
+  if(sc.steps){ h+='<div class="stepbox">'+sc.steps.map(function(x){return '<div>'+x+'</div>';}).join('')+'</div>'; }
   h+='<div class="codehdr">动手试试（可改代码 → 运行仿真）</div>';
   h+='<textarea id="codeEdit" spellcheck="false">'+sc.code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</textarea>';
   h+='<div style="margin-top:6px"><button class="pbtn" onclick="runCode()">▶ 运行仿真</button> <button class="pbtn" onclick="stopSim()">⏹ 停止</button></div>';
