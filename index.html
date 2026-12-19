@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP32 学习站 · 引脚图 · 冲突检查 · 互动课程</title>
+<meta name="description" content="ESP32-WROOM-32 DevKit V1 互动学习站：30 针引脚图、GPIO 冲突检查、16 节入门课、LED 电阻 / ADC 计算器。">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.65 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:#58a6ff;text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+header.nav{position:sticky;top:0;z-index:60;background:rgba(13,17,23,.92);backdrop-filter:blur(10px);border-bottom:1px solid #21262d}
+.nav-in{display:flex;align-items:center;gap:22px;height:56px}
+.brand{font-weight:700;font-size:17px;color:#e6edf3;white-space:nowrap}
+.brand b{color:#3ddc97}
+.nav-links{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.nav-links a{color:#9fb0c3}
+.nav-links a:hover{color:#e6edf3}
+section{padding:60px 0;border-top:1px solid #1b2430}
+.kicker{letter-spacing:.18em;font-size:12px;color:#3ddc97;font-weight:700}
+h1{font-size:52px;line-height:1.15;margin:10px 0 16px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:#3ddc97}
+h2{font-size:32px;margin:8px 0 10px}
+h3{font-size:20px;margin:0 0 8px}
+p.lead{color:#9fb0c3;max-width:760px}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center;padding-top:48px}
+.hero .btnrow{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+.btn{display:inline-block;padding:10px 18px;border-radius:10px;background:#238636;color:#fff;font-weight:600;border:0;cursor:pointer;font-size:15px}
+.btn:hover{background:#2ea043;text-decoration:none}
+.btn.ghost{background:#21262d;color:#e6edf3}
+.btn.ghost:hover{background:#30363d}
+.stats{display:flex;gap:26px;margin-top:26px;color:#7d8590;font-size:13px}
+.stats b{display:block;font-size:22px;color:#e6edf3}
+/* 3D board */
+.stage{perspective:1200px;height:640px;display:flex;align-items:center;justify-content:center;cursor:grab;user-select:none;touch-action:none}
+.stage:active{cursor:grabbing}
+.board3d{position:relative;width:360px;height:600px;background:linear-gradient(145deg,#12383e,#0c2a2f);border:2px solid #2a6e66;border-radius:16px;box-shadow:0 30px 60px rgba(0,0,0,.55), inset 0 0 40px rgba(0,0,0,.4);transform-style:preserve-3d;transform:rotateX(16deg) rotateY(-18deg);transition:box-shadow .2s}
+.ant{position:absolute;top:10px;left:70px;right:70px;height:46px;border:2px dashed #2f8f7f;border-radius:6px;opacity:.8}
+.ant:after{content:"ANTENNA";position:absolute;left:0;right:0;top:14px;text-align:center;font-size:9px;letter-spacing:.2em;color:#4ab39a}
+.shield{position:absolute;top:66px;left:70px;right:70px;height:150px;background:linear-gradient(135deg,#98a2ad,#5d6670);border-radius:8px;box-shadow:inset 0 0 12px #333, 0 3px 8px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#1c2329;font-weight:800;letter-spacing:.05em}
+.shield div:first-child{font-size:26px}
+.shield small{font-size:11px;font-weight:600;margin-top:4px;color:#2b3640}
+.usb{position:absolute;bottom:16px;left:135px;width:90px;height:42px;background:#8a949e;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#222;font-weight:700}
+.pins{position:absolute;top:224px;display:flex;flex-direction:column;gap:3px}
+.pins-l{left:8px}.pins-r{right:8px}
+.pinbtn{width:120px;height:21px;border-radius:4px;border:1px solid #2f3b48;background:#161b22;color:#c9d1d9;font:11px/1 ui-monospace,Menlo,monospace;display:flex;align-items:center;justify-content:space-between;padding:0 6px;cursor:pointer}
+.pinbtn b{font-size:11px}
+.pinbtn i{font-style:normal;color:#7d8590;font-size:10px}
+.pinbtn:hover{border-color:#58a6ff}
+.pinbtn.k-safe{border-left:3px solid #3ddc97}
+.pinbtn.k-input{border-left:3px solid #bc8cff}
+.pinbtn.k-strapping{border-left:3px solid #d29922}
+.pinbtn.k-uart{border-left:3px solid #58a6ff}
+.pinbtn.k-power{border-left:3px solid #6e7681;color:#7d8590}
+.pinbtn.k-reset{border-left:3px solid #f85149}
+.pinbtn.sel{outline:2px solid #3ddc97;background:#1f3a2e}
+.boardhint{text-align:center;color:#6e7681;font-size:12px;margin-top:8px}
+/* pin detail */
+.pin-layout{display:grid;grid-template-columns:400px 1fr;gap:28px;align-items:start}
+.card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:20px}
+.pin-detail h3{font-size:26px}
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-right:6px}
+.b-safe{background:#12331f;color:#3ddc97}.b-input{background:#2d1f45;color:#bc8cff}.b-strapping{background:#3a2c08;color:#d29922}.b-uart{background:#102a43;color:#58a6ff}.b-power{background:#21262d;color:#9fb0c3}.b-reset{background:#3d1515;color:#ff7b72}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;font-size:14px;margin-top:14px}
+.kv dt{color:#7d8590}.kv dd{margin:0}
+.warnbox{margin-top:14px;padding:10px 12px;border-radius:8px;background:#2d1d0a;border:1px solid #6b4e16;color:#e3b341;font-size:13px}
+.okbox{margin-top:14px;padding:10px 12px;border-radius:8px;background:#0d2a1c;border:1px solid #1b5f3f;color:#56d364;font-size:13px}
+/* table */
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:18px}
+th,td{padding:7px 9px;border-bottom:1px solid #21262d;text-align:left}
+th{color:#7d8590;font-weight:600;font-size:12px;letter-spacing:.04em}
+tr:hover td{background:#161b22}
+td.mono{font-family:ui-monospace,Menlo,monospace}
+/* planner */
+.planner-box{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:20px;margin-top:18px}
+.planner-box input[type=text]{background:#0d1117;border:1px solid #30363d;color:#e6edf3;border-radius:8px;padding:10px 12px;font-size:15px;width:340px;max-width:100%}
+.planner-box button{background:#1f6feb;color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;font-size:15px;margin-left:8px}
+.planner-box label.chk{display:inline-flex;gap:6px;align-items:center;margin:10px 16px 0 0;color:#9fb0c3;font-size:14px}
+.res{margin-top:14px;font-size:14px}
+.res div{padding:6px 0;border-bottom:1px dashed #21262d}
+.ok{color:#3ddc97}.bad{color:#f85149}.warn{color:#d29922}
+.chips{margin-top:12px;color:#7d8590;font-size:13px}
+.chips button{background:#21262d;border:1px solid #30363d;color:#c9d1d9;border-radius:999px;padding:3px 10px;margin:3px;cursor:pointer;font-size:12px}
+/* lessons */
+.lesson{background:#161b22;border:1px solid #30363d;border-radius:12px;margin-bottom:10px;overflow:hidden}
+.lesson summary{padding:14px 18px;cursor:pointer;display:flex;gap:12px;align-items:center;list-style:none}
+.lesson summary::-webkit-details-marker{display:none}
+.lesson .num{font-size:12px;color:#3ddc97;font-weight:800;width:26px}
+.lesson .ltitle{font-weight:700;font-size:17px}
+.lesson .lv{margin-left:auto;font-size:12px;color:#7d8590}
+.lesson .body{padding:0 18px 18px}
+.lesson .pins{position:static;display:block;font-size:13px;color:#9fb0c3;margin-bottom:10px}
+pre{overflow:auto;background:#0b1016;border:1px solid #21262d;border-radius:8px;padding:14px;font:12.5px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#c9d1d9;margin:8px 0}
+code{font-family:ui-monospace,Menlo,monospace}
+.tip{color:#9fb0c3;font-size:13px;border-left:3px solid #3ddc97;padding:4px 10px;margin-top:8px}
+/* calc */
+.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.calc label{display:block;font-size:13px;color:#9fb0c3;margin-top:10px}
+.calc input{background:#0d1117;border:1px solid #30363d;color:#e6edf3;border-radius:6px;padding:6px 8px;width:110px;margin-left:6px}
+.calc button{background:#238636;border:0;color:#fff;border-radius:8px;padding:8px 14px;cursor:pointer;margin-top:12px}
+.calc .out{margin-top:10px;color:#3ddc97;font-weight:700}
+/* safety */
+.safe-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.safecard{border:1px solid #30363d;border-radius:12px;padding:16px;background:#161b22}
+.safecard h3{font-size:17px}
+.safecard p{margin:4px 0 0;font-size:14px;color:#9fb0c3}
+.safecard.bad{border-color:#6e2b2b}.safecard.warn{border-color:#6b4e16}.safecard.ok{border-color:#1b5f3f}
+footer{border-top:1px solid #21262d;padding:30px 0;color:#6e7681;font-size:13px}
+@media(max-width:900px){.hero,.pin-layout,.calc-grid,.safe-grid{grid-template-columns:1fr}.stage{height:560px}h1{font-size:38px}}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <span class="brand">⚡ ESP32 <b>学习站</b></span>
+    <nav class="nav-links">
+      <a href="#pinout">引脚图</a>
+      <a href="#planner">冲突检查</a>
+      <a href="#lessons">课程</a>
+      <a href="#calc">计算器</a>
+      <a href="#safety">安全速查</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero wrap" id="top">
+  <div>
+    <div class="kicker">30-PIN ESP32-WROOM-32 DEVKIT V1</div>
+    <h1>ESP32<br><em>边玩边学</em></h1>
+    <p class="lead">一块可以拖的 3D 开发板 · 30 个引脚随点随查 · 引脚冲突检查 · 16 节互动课 · 电阻/ADC 计算器。全部纯前端，浏览器本地算，不联网、不上传。</p>
+    <div class="btnrow">
+      <a class="btn" href="#pinout">开始看引脚 →</a>
+      <a class="btn ghost" href="#lessons">看课程</a>
+    </div>
+    <div class="stats">
+      <span><b>30</b>物理管脚</span>
+      <span><b>14</b>推荐安全 IO</span>
+      <span><b>16</b>节入门课</span>
+      <span><b>0</b>依赖 / 离线可用</span>
+    </div>
+  </div>
+
+  <div>
+    <div class="stage" id="stage">
+      <div class="board3d" id="board3d">
+        <div class="ant"></div>
+        <div class="shield"><div>ESP32</div><small>WROOM-32</small></div>
+        <div class="pins pins-l" id="pinsL"></div>
+        <div class="pins pins-r" id="pinsR"></div>
+        <div class="usb">USB-C</div>
+      </div>
+    </div>
+    <div class="boardhint">拖拽画面旋转 · 点电平引脚看详情</div>
+  </div>
+</section>
+
+<section id="pinout" class="wrap">
+  <div class="kicker">PINOUT</div>
+  <h2>30 针引脚图</h2>
+  <p class="lead">左边一列是 L1–L15（从上到下），右边列是 R1–R15。点板上的引脚或下表任意一行 → 看它能不能用、有什么功能、坑在哪。</p>
+
+  <div class="pin-layout" style="margin-top:22px">
+    <div class="card" id="pinDetail">
+      <h3>点一个引脚</h3>
+      <p style="color:#9fb0c3">例如点板上的 <b>D32</b>、<b>D25</b>，或者下面的表格。</p>
+    </div>
+
+    <div>
+      <table id="pinTable">
+        <thead><tr><th>位</th><th>丝印</th><th>GPIO</th><th>类别</th><th>能做什么</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="planner" class="wrap">
+  <div class="kicker">PIN PLANNER</div>
+  <h2>引脚冲突检查</h2>
+  <p class="lead">打算用哪几个 GPIO？输进来，按 ESP32 硬件规则帮你检查：SPI Flash 禁用脚、仅输入脚、启动脚、ADC2 与 WiFi 冲突、重复占用。</p>
+
+  <div class="planner-box">
+    <div>
+      <input type="text" id="pinInput" placeholder="例如：4,16,21,22" value="4,16,21,22">
+      <button onclick="checkPins()">检查</button>
+    </div>
+    <div>
+      <label class="chk"><input type="checkbox" id="wifiChk" onchange="checkPins()"> WiFi 已开启（ADC2 不可用）</label>
+      <label class="chk"><input type="checkbox" id="usbChk" onchange="checkPins()"> USB 串口占用（GPIO1 / 3）</label>
+    </div>
+    <div class="res" id="pinResult"></div>
+    <div class="chips">
+      推荐安全脚（可以随便挑）：
+      <span id="safeChips"></span>
+    </div>
+  </div>
+</section>
+
+<section id="lessons" class="wrap">
+  <div class="kicker">LESSONS · 16 节</div>
+  <h2>互动课程</h2>
+  <p class="lead">每节：要接什么脚 → C++ 代码 → MicroPython 代码 → 坑。点开看。</p>
+  <div id="lessonList" style="margin-top:18px"></div>
+</section>
+
+<section id="calc" class="wrap">
+  <div class="kicker">CALCULATORS</div>
+  <h2>两个常用计算器</h2>
+  <div class="calc-grid">
+    <div class="card calc">
+      <h3>LED 限流电阻</h3>
+      <label>电源电压 V <input id="cV" type="number" step="0.1" value="3.3"></label>
+      <label>LED 压降 Vf <input id="cVf" type="number" step="0.1" value="2.0"></label>
+      <label>目标电流 mA <input id="cI" type="number" step="1" value="20"></label>
+      <div><button onclick="calcLed()">算一下</button></div>
+      <div class="out" id="cOut"></div>
+    </div>
+    <div class="card calc">
+      <h3>ADC 12-bit → 电压</h3>
+      <label>analogRead() 读数 <input id="cAdc" type="number" value="2048"></label>
+      <div><button onclick="calcAdc()">换算</button></div>
+      <div class="out" id="aOut"></div>
+      <p style="color:#7d8590;font-size:12px">ESP32 的 ADC 是 12 位（0–4095），参考 3.3V；有非线性，精确测量要校准。</p>
+    </div>
+  </div>
+</section>
+
+<section id="safety" class="wrap">
+  <div class="kicker">GPIO SAFETY</div>
+  <h2>安全速查</h2>
+  <div class="safe-grid">
+    <div class="safecard bad"><h3>⛔ 永远别用：GPIO 6–11</h3><p>内部 SPI Flash 专用。代码里一碰就 Guru Meditation 崩溃重启（30 针板上也没引出）。</p></div>
+    <div class="safecard warn"><h3>⚠️ 只能输入：GPIO 34 / 35 / 36(VP) / 39(VN)</h3><p>没有输出驱动，也没有内部上拉。只能读模拟/数字信号（电位器、光敏）。</p></div>
+    <div class="safecard warn"><h3>⚠️ 启动脚：GPIO 0 / 2 / 5 / 12 / 15</h3><p>上电瞬间被采样：GPIO12 拉高会启动失败；GPIO2 接板载灯；GPIO5/15 上电有短 PWM 毛刺。</p></div>
+    <div class="safecard warn"><h3>⚠️ ADC2 与 WiFi 冲突</h3><p>ADC2 = GPIO 0/2/4/12/13/14/15/25/26/27。WiFi 一开就不可用；要测模拟量用 ADC1（32–39）。</p></div>
+    <div class="safecard ok"><h3>✅ 推荐安全 IO（14 个）</h3><p>GPIO 4, 13, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33 —— 双向 IO + PWM 全支持。</p></div>
+    <div class="safecard ok"><h3>🔌 默认总线</h3><p>I2C: 21(SDA) / 22(SCL)　·　VSPI: 5(CS) 18(SCK) 19(MISO) 23(MOSI)　·　UART0: 1(TX) / 3(RX)（USB 串口，别占）</p></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">ESP32 学习站 · 纯静态单文件 · 数据对照 ESP32-WROOM-32 DevKit V1 引脚表 · 教学用途，实物接线前请再用万用表确认</div>
+</footer>
+
+<script>
+/* ---------- pin data ---------- */
+const PINS = [
+ {side:'L',pos:1,label:'EN',gpio:null,kind:'reset',funcs:['复位'],note:'芯片使能 / 硬件复位（低有效）。板载上拉，通常不用接。'},
+ {side:'L',pos:2,label:'VP',gpio:36,kind:'input',funcs:['ADC1_CH0','数字输入'],note:'仅输入，无内部上拉。适合模拟传感器。'},
+ {side:'L',pos:3,label:'VN',gpio:39,kind:'input',funcs:['ADC1_CH3','数字输入'],note:'仅输入，无内部上拉。'},
+ {side:'L',pos:4,label:'D34',gpio:34,kind:'input',funcs:['ADC1_CH6','数字输入'],note:'仅输入，无内部上拉。电位器/光敏常用。'},
+ {side:'L',pos:5,label:'D35',gpio:35,kind:'input',funcs:['ADC1_CH7','数字输入'],note:'仅输入；接按键要外接 10k 上拉。'},
+ {side:'L',pos:6,label:'D32',gpio:32,kind:'safe',funcs:['PWM','ADC1_CH4','Touch9','数字IO'],note:'万能安全脚。'},
+ {side:'L',pos:7,label:'D33',gpio:33,kind:'safe',funcs:['PWM','ADC1_CH5','Touch8','数字IO'],note:'万能安全脚。'},
+ {side:'L',pos:8,label:'D25',gpio:25,kind:'safe',funcs:['PWM','DAC1','ADC2'],note:'DAC1 输出；ADC2 在 WiFi 开启时不可用。'},
+ {side:'L',pos:9,label:'D26',gpio:26,kind:'safe',funcs:['PWM','DAC2','ADC2'],note:'DAC2 输出；ADC2 在 WiFi 开启时不可用。'},
+ {side:'L',pos:10,label:'D27',gpio:27,kind:'safe',funcs:['PWM','Touch7','ADC2'],note:'ADC2 在 WiFi 开启时不可用。'},
+ {side:'L',pos:11,label:'D14',gpio:14,kind:'safe',funcs:['PWM','Touch6','HSPI CLK','ADC2'],note:'上电瞬间有极短 PWM 毛刺：别接高电平有效的继电器。'},
+ {side:'L',pos:12,label:'D12',gpio:12,kind:'strapping',funcs:['PWM','Touch5','HSPI MISO','ADC2'],note:'启动脚：上电必须 LOW，拉高会启动失败。'},
+ {side:'L',pos:13,label:'D13',gpio:13,kind:'safe',funcs:['PWM','Touch4','HSPI MOSI','ADC2'],note:'常用安全脚。'},
+ {side:'L',pos:14,label:'GND',gpio:null,kind:'power',funcs:['GND'],note:'0V 地。所有模块要共地。'},
+ {side:'L',pos:15,label:'VIN',gpio:null,kind:'power',funcs:['5V 输入'],note:'5V 电源输入（到 AMS1117）。别把 5V 接进 GPIO。'},
+ {side:'R',pos:1,label:'D23',gpio:23,kind:'safe',funcs:['PWM','VSPI MOSI'],note:'默认 VSPI 数据输出。'},
+ {side:'R',pos:2,label:'D22',gpio:22,kind:'safe',funcs:['PWM','I2C SCL'],note:'默认 I2C 时钟。'},
+ {side:'R',pos:3,label:'TX0',gpio:1,kind:'uart',funcs:['UART0 TX'],note:'USB 串口 / 烧录用，尽量别占。'},
+ {side:'R',pos:4,label:'RX0',gpio:3,kind:'uart',funcs:['UART0 RX'],note:'USB 串口 / 烧录用，尽量别占。'},
+ {side:'R',pos:5,label:'D21',gpio:21,kind:'safe',funcs:['PWM','I2C SDA'],note:'默认 I2C 数据。'},
+ {side:'R',pos:6,label:'D19',gpio:19,kind:'safe',funcs:['PWM','VSPI MISO'],note:'默认 VSPI 输入。'},
+ {side:'R',pos:7,label:'D18',gpio:18,kind:'safe',funcs:['PWM','VSPI SCK'],note:'常用 PWM 脚（呼吸灯 / 舵机）。'},
+ {side:'R',pos:8,label:'D5',gpio:5,kind:'strapping',funcs:['PWM','VSPI CS'],note:'启动脚：上电有 PWM 毛刺。'},
+ {side:'R',pos:9,label:'TX2',gpio:17,kind:'safe',funcs:['PWM','UART2 TX'],note:'第二串口 / 通用 IO。'},
+ {side:'R',pos:10,label:'RX2',gpio:16,kind:'safe',funcs:['PWM','UART2 RX'],note:'第二串口 / 通用 IO。'},
+ {side:'R',pos:11,label:'D4',gpio:4,kind:'safe',funcs:['PWM','Touch0','ADC2'],note:'常用按钮 / 传感器脚。'},
+ {side:'R',pos:12,label:'D2',gpio:2,kind:'strapping',funcs:['PWM','Touch2','板载 LED'],note:'板载蓝灯；启动脚：上电要 LOW/悬空。'},
+ {side:'R',pos:13,label:'D15',gpio:15,kind:'strapping',funcs:['PWM','Touch3','HSPI CS'],note:'启动脚：上电有 PWM 毛刺。'},
+ {side:'R',pos:14,label:'GND',gpio:null,kind:'power',funcs:['GND'],note:'0V 地。'},
+ {side:'R',pos:15,label:'3V3',gpio:null,kind:'power',funcs:['3.3V 输出'],note:'3.3V 输出 Rail（~500mA）。给传感器供电。'}
+];
+const KIND = {safe:['安全 IO','b-safe'],input:['仅输入','b-input'],strapping:['启动脚','b-strapping'],uart:['UART0','b-uart'],power:['电源','b-power'],reset:['复位','b-reset']};
+const ADC2 = [0,2,4,12,13,14,15,25,26,27];
+const SAFE = [4,13,16,17,18,19,21,22,23,25,26,27,32,33];
+
+/* ---------- render board pins ---------- */
+function boardPin(p,i){
+  const kind=p.kind;
+  const g=p.gpio===null?'':'GPIO'+p.gpio;
+  return '<button class="pinbtn k-'+kind+'" data-i="'+i+'" onclick="showPin('+i+')"><b>'+p.label+'</b><i>'+g+'</i></button>';
+}
+document.getElementById('pinsL').innerHTML=PINS.map((p,i)=>p.side==='L'?boardPin(p,i):'').join('');
+document.getElementById('pinsR').innerHTML=PINS.map((p,i)=>p.side==='R'?boardPin(p,i):'').join('');
+
+/* ---------- pin detail ---------- */
+function showPin(i){
+  const p=PINS[i];
+  document.querySelectorAll('.pinbtn.sel').forEach(e=>e.classList.remove('sel'));
+  const el=document.querySelector('.pinbtn[data-i="'+i+'"]'); if(el) el.classList.add('sel');
+  const k=KIND[p.kind];
+  let h='<h3>'+(p.label)+' <span class="badge '+k[1]+'">'+k[0]+'</span></h3>';
+  h+='<div style="color:#7d8590;font-size:13px">'+(p.side==='L'?'左排 L':'右排 R')+p.pos+(p.gpio!==null?' · GPIO'+p.gpio:'')+'</div>';
+  h+='<dl class="kv"><dt>能做什么</dt><dd>'+p.funcs.join(' · ')+'</dd>';
+  h+='<dt>说明</dt><dd>'+p.note+'</dd></dl>';
+  if(p.kind==='input') h+='<div class="warnbox">⚠️ 仅输入：不能当输出用（接 LED/继电器不会亮），也没有内部上拉。</div>';
+  if(p.kind==='strapping') h+='<div class="warnbox">⚠️ 启动脚：上电被采样，接线前看注意事项。</div>';
+  if(p.gpio!==null && ADC2.includes(p.gpio)) h+='<div class="warnbox">⚠️ ADC2 引脚：WiFi 开启时 analogRead 不可用。</div>';
+  if(p.kind==='safe') h+='<div class="okbox">✅ 推荐的安全通用 IO（支持 PWM）。</div>';
+  document.getElementById('pinDetail').innerHTML=h;
+  document.getElementById('pinDetail').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+/* table rows */
+let tb='';
+PINS.forEach((p,i)=>{
+  const k=KIND[p.kind];
+  tb+='<tr onclick="showPin('+i+')" style="cursor:pointer"><td class="mono">'+(p.side==='L'?'L':'R')+p.pos+'</td><td class="mono">'+p.label+'</td><td class="mono">'+(p.gpio===null?'—':'GPIO '+p.gpio)+'</td><td><span class="badge '+k[1]+'">'+k[0]+'</span></td><td>'+p.funcs.join(' · ')+'</td></tr>';
+});
+document.querySelector('#pinTable tbody').innerHTML=tb;
+
+/* ---------- 3D drag ---------- */
+(function(){
+  const stage=document.getElementById('stage'),board=document.getElementById('board3d');
+  let rx=16,ry=-18,drag=false,px=0,py=0;
+  stage.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;stage.setPointerCapture(e.pointerId);});
+  stage.addEventListener('pointermove',e=>{if(!drag)return;ry+=(e.clientX-px)*0.35;rx-=(e.clientY-py)*0.35;rx=Math.max(-60,Math.min(70,rx));px=e.clientX;py=e.clientY;board.style.transform='rotateX('+rx+'deg) rotateY('+ry+'deg)';});
+  stage.addEventListener('pointerup',()=>drag=false);
+})();
+
+/* ---------- planner ---------- */
+function checkPins(){
+  const raw=document.getElementById('pinInput').value;
+  const wifi=document.getElementById('wifiChk').checked;
+  const usb=document.getElementById('usbChk').checked;
+  let parts=raw.split(/[,，\s]+/).filter(s=>s!=='');
+  let out=[], seen={};
+  if(parts.length===0){document.getElementById('pinResult').innerHTML='<div class="warn">先填几个 GPIO 号。</div>';return;}
+  parts.forEach(function(s){
+    s=s.replace(/^gpio/i,''); const n=Number(s);
+    if(!Number.isInteger(n)||n<0||n>39){out.push('<div class="bad">⛔ '+s+' — 不是有效的 ESP32 GPIO 号</div>');return;}
+    if(seen[n]) out.push('<div class="bad">⛔ GPIO '+n+' — 重复出现（同一脚不能用两次）</div>'); seen[n]=1;
+    let msg=null,cls='ok';
+    if(n>=6&&n<=11){msg='⛔ GPIO '+n+' 是 SPI Flash 专用，绝对不能碰 → Guru Meditation 崩溃';cls='bad';}
+    else if([34,35,36,39].includes(n)){msg='⚠️ GPIO '+n+' — 仅输入（可做 ADC1），不能输出；无内部上拉';cls='warn';}
+    else if([0,2,5,12,15].includes(n)){msg='⚠️ GPIO '+n+' — 启动脚，上电时被采样（12 拉高启动失败；5/15 有 PWM 毛刺）';cls='warn';}
+    else if([1,3].includes(n)&&usb){msg='⚠️ GPIO '+n+' — 被 USB 串口占用（UART0）';cls='warn';}
+    else if(wifi&&ADC2.includes(n)){msg='⚠️ GPIO '+n+' — ADC2 引脚，WiFi 开启时 analogRead 不可用';cls='warn';}
+    else if(SAFE.includes(n)){msg='✅ GPIO '+n+' — 安全 IO，双向 + PWM 都可以';cls='ok';}
+    else {msg='✅ GPIO '+n+' — 可用';cls='ok';}
+    out.push('<div class="'+cls+'">'+msg+'</div>');
+  });
+  document.getElementById('pinResult').innerHTML=out.join('');
+}
+(function(){document.getElementById('safeChips').innerHTML=SAFE.map(n=>'<button onclick="addSafe('+n+')">'+n+'</button>').join('');})();
+function addSafe(n){
+  const inp=document.getElementById('pinInput');
+  const cur=inp.value.trim();
+  if(cur==='') inp.value=n; else if(!cur.split(/[,，\s]+/).includes(String(n))) inp.value=cur+','+n;
+  checkPins();
+}
+
+/* ---------- lessons ---------- */
+const LESSONS=[
+ {t:'点亮 LED（Blink）',d:'入门',pins:'板载 LED = GPIO2 · 外部 LED：GPIO18 + 220Ω',
+  desc:'第一个程序：让灯一闪一闪。',
+  cpp:'void setup() {\n  pinMode(2, OUTPUT);        // 板载蓝色 LED\n}\n\nvoid loop() {\n  digitalWrite(2, HIGH);     // 亮\n  delay(500);\n  digitalWrite(2, LOW);      // 灭\n  delay(500);\n}',
+  py:'from machine import Pin\nimport time\nled = Pin(2, Pin.OUT)\nwhile True:\n    led.value(1); time.sleep(0.5)\n    led.value(0); time.sleep(0.5)',
+  tip:'外接 LED 要串 220Ω 到 GND。GPIO2 是板载灯，也兼启动脚（别接上拉）。'},
+ {t:'按键输入',d:'入门',pins:'GPIO4（按键 → GND）内置上拉',
+  desc:'读按钮：按下 = LOW。',
+  cpp:'const int BTN = 4;\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(BTN, INPUT_PULLUP);\n}\n\nvoid loop() {\n  if (digitalRead(BTN) == LOW) {\n    Serial.println("pressed");\n    delay(200);\n  }\n}',
+  py:'from machine import Pin\nimport time\nbtn = Pin(4, Pin.IN, Pin.PULL_UP)\nwhile True:\n    if btn.value() == 0:\n        print("pressed"); time.sleep_ms(200)',
+  tip:'用 INPUT_PULLUP，按键的另一头接 GND。34-39 没有内部上拉，要用得外加 10k。'},
+ {t:'PWM 呼吸灯',d:'入门',pins:'GPIO18 + 220Ω LED',
+  desc:'用 LEDC 硬件 PWM 做渐变。注意 ESP32 Arduino core 3.x 的新 ledc API。',
+  cpp:'const int PIN = 18;\n\nvoid setup() {\n  ledcAttach(PIN, 5000, 8);   // 新 core 3.x：脚, 频率, 分辨率(位)\n}\n\nvoid loop() {\n  for (int d = 0; d <= 255; d++) { ledcWrite(PIN, d); delay(4); }\n  for (int d = 255; d >= 0; d--) { ledcWrite(PIN, d); delay(4); }\n}\n// 旧 core 2.x: ledcSetup(0,5000,8); ledcAttachPin(18,0); ledcWrite(0,d);',
+  py:'from machine import PWM, Pin\nimport time\np = PWM(Pin(18), freq=5000, duty=0)\nwhile True:\n    for d in range(0, 1024, 4):\n        p.duty(d); time.sleep_ms(2)\n    for d in range(1023, -1, -4):\n        p.duty(d); time.sleep_ms(2)',
+  tip:'占空比 0-255（8位）或 0-1023（10位）。LED 亮度正比占空。'},
+ {t:'无源蜂鸣器',d:'入门',pins:'GPIO19 → 蜂鸣器 → GND（无源）',
+  desc:'无源蜂鸣器靠频率发声；有源蜂鸣器只要通电就响。',
+  cpp:'const int BZ = 19;\nvoid setup(){}\nvoid loop() {\n  tone(BZ, 1000); delay(200);\n  noTone(BZ);     delay(200);\n  tone(BZ, 2000); delay(200);\n  noTone(BZ);     delay(500);\n}\n// 无 tone() 的核心：ledcAttach(BZ,1000,10); ledcWrite(BZ,512);',
+  py:'from machine import Pin, PWM\nimport time\nbz = PWM(Pin(19), freq=1000, duty=512)\nwhile True:\n    bz.freq(1000); time.sleep(0.2)\n    bz.freq(2000); time.sleep(0.2)',
+  tip:'有源蜂鸣器直接 digitalWrite(HIGH) 就响；无源必须给频率。串 100Ω 别太吵。'},
+ {t:'电位器读 ADC',d:'入门',pins:'电位器中间脚 → GPIO34（两边 → 3V3 / GND）',
+  desc:'12 位 ADC：0–4095 对应 0–3.3V。',
+  cpp:'void setup() {\n  Serial.begin(115200);\n  analogReadResolution(12);\n}\nvoid loop() {\n  int v = analogRead(34);          // ADC1_CH6\n  Serial.printf("%d -> %.2f V\\n", v, v * 3.3 / 4095.0);\n  delay(200);\n}',
+  py:'from machine import ADC, Pin\nimport time\nadc = ADC(Pin(34)); adc.atten(ADC.ATTN_11DB)\nwhile True:\n    print(adc.read() * 3.3 / 4095); time.sleep_ms(200)',
+  tip:'GPIO34-39 仅输入，正好做 ADC。用 ADC1 脚，WiFi 开着也稳。'},
+ {t:'光敏电阻（天黑自动亮）',d:'入门',pins:'光敏→3V3，10k→GND，中点→GPIO35',
+  desc:'分压读光线，亮暗控制 LED。',
+  cpp:'const int LDR = 35, LED = 18;\nvoid setup(){ pinMode(LED, OUTPUT); analogReadResolution(12); }\nvoid loop() {\n  int v = analogRead(LDR);\n  if (v < 1500) digitalWrite(LED, HIGH);  // 暗 -> 亮\n  else          digitalWrite(LED, LOW);\n  delay(100);\n}',
+  py:'from machine import ADC, Pin\nimport time\nadc = ADC(Pin(35)); adc.atten(ADC.ATTN_11DB)\nled = Pin(18, Pin.OUT)\nwhile True:\n    led.value(1 if adc.read() < 1500 else 0); time.sleep_ms(100)',
+  tip:'分压一路用 ADC1 脚（35）。阈值自己看串口试出来。'},
+ {t:'SG90 舵机',d:'进阶',pins:'舵机信号 → GPIO13 · 供电 5V（电源另给）',
+  desc:'50Hz PWM，占空 0.5–2.5ms 对应 0–180°。',
+  cpp:'#include <ESP32Servo.h>\nServo s;\nvoid setup(){ s.attach(13); }\nvoid loop() {\n  for (int a=0; a<=180; a+=10) { s.write(a); delay(100); }\n  for (int a=180; a>=0; a-=10) { s.write(a); delay(100); }\n}',
+  py:'from machine import PWM, Pin\nimport time\ns = PWM(Pin(13), freq=50)\nwhile True:\n    for a in range(0,181,10):\n        s.duty(int(26 + a/180*100)); time.sleep_ms(100)',
+  tip:'舵机电流大，单独 5V 供电 + 共地；别从 3V3 拿电。'},
+ {t:'HC-SR04 超声波测距',d:'进阶',pins:'TRIG → GPIO5 · ECHO → GPIO18',
+  desc:'发 10µs 脉冲，量回波时间。',
+  cpp:'const int TRIG=5, ECHO=18;\nvoid setup(){ Serial.begin(115200); pinMode(TRIG,OUTPUT); pinMode(ECHO,INPUT); }\nvoid loop(){\n  digitalWrite(TRIG,LOW); delayMicroseconds(2);\n  digitalWrite(TRIG,HIGH); delayMicroseconds(10); digitalWrite(TRIG,LOW);\n  long t = pulseIn(ECHO, HIGH);\n  Serial.printf("%.1f cm\\n", t*0.034/2);\n  delay(200);\n}',
+  py:'from machine import Pin\nimport time\ntrig=Pin(5,Pin.OUT); echo=Pin(18,Pin.IN)\nwhile True:\n    trig.value(1); time.sleep_us(10); trig.value(0)\n    t=time.ticks_us()\n    while echo.value()==0: t=time.ticks_us()\n    t1=time.ticks_us()\n    while echo.value()==1: pass\n    print((time.ticks_diff(time.ticks_us(),t))*0.034/2)',
+  tip:'ECHO 是 5V 输出——接 ESP32 前最好串个 1k/2k 分压；短距离别装太近。'},
+ {t:'I2C OLED 显示屏',d:'进阶',pins:'SDA→21 · SCL→22 · VCC 3V3 · GND',
+  desc:'0.96 寸 SSD1306，默认 I2C 总线。',
+  cpp:'#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\nAdafruit_SSD1306 d(128,64,&Wire,-1);\nvoid setup(){\n  Wire.begin(21,22);\n  d.begin(SSD1306_SWITCHCAPVCC,0x3C);\n  d.clearDisplay(); d.setTextSize(1); d.setTextColor(SSD1306_WHITE);\n  d.setCursor(0,0); d.println("Hello ESP32"); d.display();\n}\nvoid loop(){}',
+  py:'from machine import Pin, I2C\nfrom ssd1306 import SSD1306_I2C\ni2c=I2C(0, sda=Pin(21), scl=Pin(22))\nd=SSD1306_I2C(128,64,i2c)\nd.text("Hello ESP32",0,0); d.show()',
+  tip:'扫描地址：0x3C 或 0x3D。I2C 线短一点，多设备共总线。'},
+ {t:'DHT22 温湿度',d:'进阶',pins:'DATA → GPIO4 · VCC 3V3 · GND',
+  desc:'单总线温湿度传感器。',
+  cpp:'#include "DHT.h"\nDHT d(4, DHT22);\nvoid setup(){ Serial.begin(115200); d.begin(); }\nvoid loop(){\n  float h=d.readHumidity(), t=d.readTemperature();\n  Serial.printf("T=%.1f C  H=%.1f %%\\n", t, h);\n  delay(2000);\n}',
+  py:'import dht\nfrom machine import Pin\nimport time\ns=dht.DHT22(Pin(4))\nwhile True:\n    s.measure(); print(s.temperature(), s.humidity()); time.sleep(2)',
+  tip:'读间隔至少 2 秒。DATA 上加 10k 上拉到 3V3 更稳。'},
+ {t:'WiFi + Web 服务器控 LED',d:'进阶',pins:'GPIO18 → LED · 板载 WROOM-32 有 WiFi',
+  desc:'手机浏览器打开 ESP32 的 IP，点 ON/OFF。',
+  cpp:'#include <WiFi.h>\n#include <WebServer.h>\nWebServer srv(80);\nconst char* SSID="your-ssid"; const char* PASS="your-pass";\nvoid setup(){\n  pinMode(18,OUTPUT);\n  WiFi.begin(SSID,PASS); while(WiFi.status()!=WL_CONNECTED) delay(500);\n  Serial.println(WiFi.localIP());\n  srv.on("/on",[]{ digitalWrite(18,HIGH); srv.send(200,"text/plain","ON"); });\n  srv.on("/off",[]{ digitalWrite(18,LOW); srv.send(200,"text/plain","OFF"); });\n  srv.begin();\n}\nvoid loop(){ srv.handleClient(); }',
+  py:'import network, socket\nsta=network.WLAN(network.STA_IF); sta.active(True)\nsta.connect("your-ssid","your-pass")\nprint(sta.ifconfig())\n# 用 socket 建个最简单的 HTTP 服务省略',
+  tip:'WiFi 开了 ADC2 引脚不能 analogRead。IP 看串口。'},
+ {t:'双色温灯 PWM 调光（220V 灯改）',d:'实战',pins:'暖光→GPIO25 · 冷光→GPIO26 · 各经 220Ω → IRLZ44N 栅极',
+  desc:'两路 PWM 配比=色温；总占空=亮度。这是「220V 双色温灯改 ESP 控制」的方案。',
+  cpp:'const int WARM=25, COOL=26;\nvoid setup(){\n  ledcAttach(WARM, 1000, 10);\n  ledcAttach(COOL, 1000, 10);\n}\n// bright 0-100, ct 0=全暖 ~ 100=全冷\nvoid setLight(int bright, int ct){\n  int w = bright*(100-ct)/100;\n  int c = bright*ct/100;\n  ledcWrite(WARM, w*1024/100);\n  ledcWrite(COOL, c*1024/100);\n}\nvoid loop(){ setLight(80, 30); delay(5000); }',
+  py:'from machine import PWM, Pin\nw=PWM(Pin(25),freq=1000,duty=0); c=PWM(Pin(26),freq=1000,duty=0)\nw.duty(300); c.duty(500)   # 亮 + 偏冷',
+  tip:'220V 部分一定要拆原驱动、改 DC 电源、共地。IRLZ44N 的 G 串 220Ω，G-S 接 10k 下拉。'},
+ {t:'触摸引脚',d:'有趣',pins:'手指 → GPIO4（T0），或 32/33/27/14/12/13/15',
+  desc:'ESP32 自带电容触摸，不用外接。',
+  cpp:'void setup(){ Serial.begin(115200); }\nvoid loop(){\n  Serial.println(touchRead(4));  // T0\n  delay(100);\n}',
+  py:'from machine import TouchPad, Pin\nimport time\nt=TouchPad(Pin(4))\nwhile True:\n    print(t.read()); time.sleep_ms(100)',
+  tip:'读数被你手指按上去会明显变小。线别太长；避开 1/3 串口。'},
+ {t:'双核任务',d:'进阶',pins:'不接外设（示例闪灯 GPIO18）',
+  desc:'ESP32 两个核：loop() 在 core1，另开一个任务丢给 core0。',
+  cpp:'void task0(void *p){\n  while(1){ digitalWrite(18, !digitalRead(18)); vTaskDelay(500/portTICK_PERIOD_MS); }\n}\nvoid setup(){\n  pinMode(18,OUTPUT);\n  xTaskCreatePinnedToCore(task0,"t0",2048,NULL,1,NULL,0);\n}\nvoid loop(){ delay(1000); }',
+  py:'# MicroPython 的 _thread 也支持（有限）\nimport _thread, time\ndef t():\n    while True: time.sleep(1)\n_thread.start_new_thread(t, ())',
+  tip:'两个任务抢同一个 Serial 会乱；用队列/互斥。'},
+ {t:'深度睡眠定时唤醒',d:'进阶',pins:'GPIO18（示例 LED）· 唤醒脚只能用 RTC GPIO',
+  desc:'电池项目救星：睡 10 秒、醒一下。',
+  cpp:'void setup(){\n  Serial.begin(115200);\n  Serial.println("wake");\n  esp_sleep_enable_timer_wakeup(10ULL*1000000ULL);\n  esp_deep_sleep_start();\n}\nvoid loop(){}',
+  py:'import machine, time\nprint("wake")\nmachine.deepsleep(10000)',
+  tip:'唤醒脚只能用 RTC GPIO：0,2,4,12,13,14,15,25,26,27,32,33,34,35,36,39。睡时电流 ~10µA。'},
+ {t:'继电器控制 220V 灯',d:'谨慎',pins:'GPIO18 → 继电器模块 IN · 继电器触点串在 220V 火线上',
+  desc:'用低压控制高压：ESP 只碰继电器线圈，不碰 220V 触点。',
+  cpp:'const int RELAY = 18;\nvoid setup(){ pinMode(RELAY, OUTPUT); digitalWrite(RELAY, HIGH); } // 低电平触发一般是 HIGH=灭\nvoid loop(){ /* 通过 WiFi 命令控制 */ }',
+  py:'from machine import Pin\nr=Pin(18,Pin.OUT); r.value(1)   # 多数低电平触发模块 1=灭',
+  tip:'⚠️ 220V 危险：断电接线、验电、绝缘。继电器最好选低电平触发+光耦隔离；别用 5/15 这类上电有毛刺的脚。'
+}
+];
+
+(function(){
+  let h='';
+  LESSONS.forEach(function(l,i){
+    h+='<details class="lesson"><summary><span class="num">'+String(i+1).padStart(2,'0')+'</span><span class="ltitle">'+l.t+'</span><span class="lv">'+l.d+' · '+l.pins+'</span></summary><div class="body">';
+    h+='<div class="pins">🔌 '+l.pins+'</div><div style="color:#9fb0c3;font-size:14px">'+l.desc+'</div>';
+    h+='<pre><code>'+esc(l.cpp)+'</code></pre>';
+    h+='<pre><code>'+esc(l.py)+'</code></pre>';
+    h+='<div class="tip">💡 '+l.tip+'</div></div></details>';
+  });
+  document.getElementById('lessonList').innerHTML=h;
+})();
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ---------- calculators ---------- */
+function calcLed(){
+  var v=+document.getElementById('cV').value, vf=+document.getElementById('cVf').value, i=+document.getElementById('cI').value;
+  if(!(i>0)||!(v>vf)){document.getElementById('cOut').textContent='参数不对：V 要 > Vf，I > 0';return;}
+  var r=(v-vf)/(i/1000), p=(v-vf)*i/1000;
+  var std=[10,12,15,18,22,27,33,39,47,56,68,82], pick=0;
+  for(var k=0;k<std.length;k++){var x=std[k]; if(x>=r){pick=x;break;} if(k===std.length-1)pick=x;}
+  document.getElementById('cOut').innerHTML='R = '+(Math.round(r*10)/10)+' Ω → 取最接近的标准值 '+pick+' Ω<br>电阻功耗 = '+(Math.round(p*1000)/1000)+' W（选 1/4W）';
+}
+function calcAdc(){
+  var v=+document.getElementById('cAdc').value;
+  document.getElementById('aOut').textContent='≈ '+(Math.round(v/4095*3300)/1000)+' V';
+}
+checkPins(); calcLed(); calcAdc();
+</script>
+</body>
+</html>
