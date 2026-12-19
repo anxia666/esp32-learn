@@ -71,6 +71,32 @@ const SCENES={
    {type:'led', name:'冷光', pin:26, color:0x99ccff, hex:'#99ccff', x:0.8}
   ],
   code:'const int WARM=25, COOL=26;\n\nvoid setup(){\n  ledcAttach(WARM, 1000, 10);\n  ledcAttach(COOL, 1000, 10);\n}\n\nvoid loop(){\n  // bright 0-100, ct 0=全暖 100=全冷\n  int bright=80, ct=30;\n  ledcWrite(WARM, bright*(100-ct)/100*10.24);\n  ledcWrite(COOL, bright*ct/100*10.24);\n  delay(1000);\n}'
+ },
+ traffic:{
+  title:'🚦 交通灯 · Traffic Light',
+  desc:'红黄绿三灯循环：红 GPIO25 → 黄 GPIO26 → 绿 GPIO27。',
+  parts:[
+   {type:'led', name:'红 灯', pin:25, color:0xff3333, hex:'#ff3333', x:-1.2},
+   {type:'led', name:'黄 灯', pin:26, color:0xffcc00, hex:'#ffcc00', x:0},
+   {type:'led', name:'绿 灯', pin:27, color:0x33cc55, hex:'#33cc55', x:1.2}
+  ],
+  code:'#define RED 25\n#define YEL 26\n#define GRN 27\n\nvoid setup(){\n  pinMode(RED, OUTPUT);\n  pinMode(YEL, OUTPUT);\n  pinMode(GRN, OUTPUT);\n}\n\nvoid loop(){\n  digitalWrite(RED, HIGH); delay(800); digitalWrite(RED, LOW);\n  digitalWrite(YEL, HIGH); delay(300); digitalWrite(YEL, LOW);\n  digitalWrite(GRN, HIGH); delay(800); digitalWrite(GRN, LOW);\n}'
+ },
+ breath:{
+  title:'🫁 PWM 呼吸灯',
+  desc:'GPIO18 的 LED 用 LEDC PWM 渐明渐暗（0→255→0）。',
+  parts:[{type:'led', name:'LED 指示灯', pin:18, color:0x33ddcc, hex:'#33ddcc', x:0}],
+  code:'#define LED 18\n\nvoid setup(){\n  ledcAttach(LED, 5000, 8);\n}\n\nvoid loop(){\n  for (int d=0; d<=255; d++) { ledcWrite(LED, d); delay(4); }\n  for (int d=255; d>=0; d--) { ledcWrite(LED, d); delay(4); }\n}'
+ },
+ rgb:{
+  title:'🌈 RGB 调色灯',
+  desc:'红 GPIO25 / 绿 GPIO26 / 蓝 GPIO27 三路 PWM 混色。',
+  parts:[
+   {type:'led', name:'R 红', pin:25, color:0xff3333, hex:'#ff3333', x:-0.8},
+   {type:'led', name:'G 绿', pin:26, color:0x33cc55, hex:'#33cc55', x:0},
+   {type:'led', name:'B 蓝', pin:27, color:0x3399ff, hex:'#3399ff', x:0.8}
+  ],
+  code:'#define R 25\n#define G 26\n#define B 27\n\nvoid setup(){\n  ledcAttach(R, 5000, 8);\n  ledcAttach(G, 5000, 8);\n  ledcAttach(B, 5000, 8);\n}\n\nvoid loop(){\n  for (int x=0; x<256; x+=8) { ledcWrite(R, x); ledcWrite(G, 255-x); ledcWrite(B, 128); delay(20); }\n  for (int x=0; x<256; x+=8) { ledcWrite(R, 255-x); ledcWrite(G, x); ledcWrite(B, 128); delay(20); }\n}'
  }
 };
 
@@ -251,7 +277,7 @@ function runCode(){
   }catch(e){ addLog('⚠️ 编译错误: '+e.message); simActive=false; }
 }
 function buildBar(){
-  const names={siren:'🚨 拉响警笛',blink:'💡 闪灯 LED',cct:'🌗 双色温灯'};
+  const names={siren:'🚨 拉响警笛',blink:'💡 闪灯 LED',cct:'🌗 双色温灯',traffic:'🚦 交通灯',breath:'🫁 PWM 呼吸灯',rgb:'🌈 RGB 调色灯'};
   let h='';
   Object.keys(SCENES).forEach(function(k){h+='<button class="pbtn'+(k===curKey?' on':'')+'" onclick="pick(\''+k+'\')">'+names[k]+'</button>';});
   h+='<button class="pbtn" id="runbtn" onclick="toggleRun()">⏸ 暂停</button>';
@@ -310,6 +336,7 @@ function loop(t){
 }
 
 init();
+var qs=(location.search.match(/scene=([a-z]+)/)||[])[1]; if(qs && SCENES[qs]){ pick(qs); }
 if(location.search.indexOf('autorun')>=0){ setTimeout(function(){ runCode(); }, 500); }
 </script>
 </body>
