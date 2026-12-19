@@ -65,10 +65,10 @@ const SCENES={
  },
  cct:{
   title:'双色温灯 · 2 路 PWM',
-  desc:'暖光 GPIO25 + 冷光 GPIO26 两路 PWM 配比=色温；总占空=亮度。你 220V 双色温灯的方案 C。',
+  desc:'暖光 GPIO25 / 冷光 GPIO26 两路 PWM → 各经 220Ω 到 IRLZ44N 栅极（G–S 10k）→ 灯珠。配比=色温，总占空=亮度。',
   parts:[
-   {type:'led', name:'暖光', pin:25, color:0xffaa33, hex:'#ffaa33', x:-0.8},
-   {type:'led', name:'冷光', pin:26, color:0x99ccff, hex:'#99ccff', x:0.8}
+   {type:'led', name:'暖光', pin:25, color:0xffaa33, hex:'#ffaa33', x:-0.8, mos:true},
+   {type:'led', name:'冷光', pin:26, color:0x99ccff, hex:'#99ccff', x:0.8, mos:true},
   ],
   code:'const int WARM=25, COOL=26;\n\nvoid setup(){\n  ledcAttach(WARM, 1000, 10);\n  ledcAttach(COOL, 1000, 10);\n}\n\nvoid loop(){\n  // bright 0-100, ct 0=全暖 100=全冷\n  int bright=80, ct=30;\n  ledcWrite(WARM, bright*(100-ct)/100*10.24);\n  ledcWrite(COOL, bright*ct/100*10.24);\n  delay(1000);\n}'
  },
@@ -202,7 +202,13 @@ function loadScene(key){
       const base=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.08,16),mat); base.position.set(pt.x,-0.02,2.55); dyn.add(base);
       anim.leds.push({mat:mat,color:pt.color,x:pt.x,pin:pt.pin});
       const p=pinByGpio[pt.pin]; if(p){ p.material.emissive.setHex(0x3ddc97); p.material.emissiveIntensity=1.2; p.scale.set(1.35,1.35,1.35);
-        wire(new THREE.Vector3(p.position.x,0.3,p.position.z),new THREE.Vector3(pt.x,0.22,2.55),pt.color); }
+        if(pt.mos){
+          const gm=new THREE.Mesh(new THREE.BoxGeometry(0.30,0.12,0.5), new THREE.MeshStandardMaterial({color:0x222831,roughness:0.7}));
+          gm.position.set(pt.x,0.12,1.95); dyn.add(gm);
+          const tg=sprite('IRLZ44N','#ffb02e'); tg.scale.set(0.9,0.18,1); tg.position.set(pt.x,0.34,1.95); dyn.add(tg);
+          wire(new THREE.Vector3(p.position.x,0.3,p.position.z), new THREE.Vector3(pt.x,0.22,1.95), pt.color);
+          wire(new THREE.Vector3(pt.x,0.22,2.2), new THREE.Vector3(pt.x,0.22,2.55), pt.color);
+        } else wire(new THREE.Vector3(p.position.x,0.3,p.position.z),new THREE.Vector3(pt.x,0.22,2.55),pt.color); }
     } else if(pt.type==='buzzer'){
       const mat=new THREE.MeshStandardMaterial({color:0x222222,emissive:0x666666,emissiveIntensity:0.05});
       const b=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.2,20),mat); b.position.set(pt.x,0.08,2.55); dyn.add(b);
