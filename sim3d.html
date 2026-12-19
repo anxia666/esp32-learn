@@ -38,6 +38,7 @@ textarea{width:100%;height:190px;background:#0b1016;border:1px solid #21262d;col
 <div class="topbar">
   <span class="logo">🧊 ESP32 3D 模拟器</span>
   <span><a href="index.html">← ESP32 学习站</a><a href="wiring.html">接线图生成器</a><a href="mhcwb6s.html">MHCWB6S 页</a></span>
+  <span style="margin-left:auto"><button class="pbtn" onclick="switchBoard('esp')">ESP32 板</button> <button class="pbtn" onclick="switchBoard('mhc')">MHCWB6S 板</button></span>
 </div>
 <div class="panel" id="panel"></div>
 <div class="bottom"><div class="inner" id="bar"></div></div>
@@ -100,12 +101,58 @@ const SCENES={
  }
 };
 
+
+/* ================= MHCWB6S 专属场景（你的板子） ================= */
+const SCENES_MHC={
+ cct:{
+  title:'双色温灯 · MHCWB6S 你的接法',
+  desc:'色温 PWM=IO4 → 220Ω → IRLZ44N 栅极 → 灯；亮度 PWM=IO6 → 220Ω → 另一颗 IRLZ44N → 灯。G–S 10k 下拉。',
+  parts:[
+   {type:'led', name:'色温 PWM', pin:4, pinLabel:'IO4', color:0xffaa33, hex:'#ffaa33', x:-0.8, mos:true},
+   {type:'led', name:'亮度 PWM', pin:6, pinLabel:'IO6', color:0x99ccff, hex:'#99ccff', x:0.8, mos:true}
+  ],
+  code:'#define TEMP 4\n#define BRIGHT 6\n\nvoid setup(){\n  ledcAttach(TEMP, 1000, 10);\n  ledcAttach(BRIGHT, 1000, 10);\n}\n\nvoid loop(){\n  ledcWrite(TEMP, 512);\n  ledcWrite(BRIGHT, 800);\n  delay(1000);\n}'
+ },
+ blink:{
+  title:'闪灯 · MHCWB6S',
+  desc:'IO6 上的 LED 一闪一闪。',
+  parts:[{type:'led', name:'LED', pin:6, pinLabel:'IO6', color:0xffcc33, hex:'#ffcc33', x:0}],
+  code:'#define LED 6\n\nvoid setup(){ pinMode(LED, OUTPUT); }\n\nvoid loop(){\n  digitalWrite(LED, HIGH); delay(500);\n  digitalWrite(LED, LOW); delay(500);\n}'
+ }
+};
+function getScenes(){ return curBoard==='mhc' ? SCENES_MHC : SCENES; }
+function pinOfPart(pt){ if(pt.pinLabel && pinByName[pt.pinLabel]) return pinByName[pt.pinLabel]; return pinByGpio[pt.pin]; }
+
+function buildMhcBoard(){
+  const g=new THREE.Group();
+  const pcb=box(2.8,0.16,1.8,0x1c6b52,{rough:0.8,metal:0.05}); pcb.position.y=-0.08; g.add(pcb);
+  const eg=new THREE.LineSegments(new THREE.EdgesGeometry(pcb.geometry),new THREE.LineBasicMaterial({color:0x2e7d5b})); eg.position.copy(pcb.position); g.add(eg);
+  const ant=box(1.5,0.08,0.5,0x1c1f24); ant.position.set(0,0.12,-0.55); g.add(ant);
+  const chip=box(0.85,0.07,0.85,0x2e8b6e); chip.position.set(0,0.06,0.15); g.add(chip);
+  const lbl=sprite('MHCWB6S-B','#e6edf3'); lbl.position.set(0,0.85,0); lbl.scale.set(1.9,0.30,1); g.add(lbl);
+  const xs=[]; for(let i=0;i<10;i++) xs.push(-1.25+i*0.277);
+  const pg=new THREE.BoxGeometry(0.16,0.14,0.30);
+  const topLabels=['IO4','IO5','IO6','IO1','IO7','IO0','IO3','IO10','GND','VCC'];
+  topLabels.forEach(function(lab,i){ const mat=new THREE.MeshStandardMaterial({color:0xd4af37,metalness:0.8,roughness:0.3}); const p=new THREE.Mesh(pg,mat); p.position.set(xs[i],0.2,0.8); p.userData={label:lab,gpio:null}; g.add(p); pinElemsMhc.push(p); pinByName[lab]=p; });
+  const botLabels=['VCC','GND','TX','RX','IO9'];
+  botLabels.forEach(function(lab,i){ const mat=new THREE.MeshStandardMaterial({color:0xd4af37,metalness:0.8,roughness:0.3}); const p=new THREE.Mesh(pg,mat); p.position.set(xs[i*2],0.2,-0.8); p.userData={label:lab,gpio:null}; g.add(p); pinElemsMhc.push(p); pinByName[lab]=p; });
+  const bb=box(5,0.2,1.6,0xf0f0e8,{rough:0.9}); bb.position.set(0,-0.12,2.55); g.add(bb);
+  const bc=document.createElement('canvas'); bc.width=512; bc.height=164; const bx=bc.getContext('2d');
+  bx.fillStyle='#f0f0e8'; bx.fillRect(0,0,512,164); bx.fillStyle='#c9c9c0';
+  for(let i=0;i<32;i++) for(let j=0;j<10;j++) bx.fillRect(10+i*15.5,10+j*15,4,4);
+  const bt=new THREE.CanvasTexture(bc);
+  const btop=new THREE.Mesh(new THREE.PlaneGeometry(5,1.6),new THREE.MeshStandardMaterial({map:bt,roughness:0.9}));
+  btop.rotation.x=-Math.PI/2; btop.position.set(0,-0.01,2.55); g.add(btop);
+  return g;
+}
+
 /* ================= three.js base ================= */
 let scene,camera,renderer,dyn,anim={leds:[],buzzer:null};
 let theta=0.02, phi=0.82, radius=11, target=new THREE.Vector3(0,0.2,0.9);
 let running=true, curKey='siren';
 const raycaster=new THREE.Raycaster(), mouse=new THREE.Vector2();
 let pinElems=[], pinByGpio={};
+let pinElemsEsp=[], pinElemsMhc=[], pinByName={}, boardEsp=null, boardMhc=null, curBoard='esp';
 
 const LEFT=[['EN',null],['VP',36],['VN',39],['D34',34],['D35',35],['D32',32],['D33',33],['D25',25],['D26',26],['D27',27],['D14',14],['D12',12],['D13',13],['GND',null],['VIN',null]];
 const RIGHT=[['D23',23],['D22',22],['TX0',1],['RX0',3],['D21',21],['D19',19],['D18',18],['D5',5],['TX2',17],['RX2',16],['D4',4],['D2',2],['D15',15],['GND',null],['3V3',null]];
@@ -138,7 +185,7 @@ function init(){
   const d2=new THREE.DirectionalLight(0x66aaee,0.5); d2.position.set(-6,3,-5); scene.add(d2);
 
   /* ---- static PCB ---- */
-  const g=new THREE.Group(); scene.add(g);
+  const g=new THREE.Group(); scene.add(g); boardEsp=g;
   const pcb=box(5,0.16,2.8,0x155243,{rough:0.8,metal:0.05}); pcb.position.y=-0.08; g.add(pcb);
   const eg=new THREE.LineSegments(new THREE.EdgesGeometry(pcb.geometry),new THREE.LineBasicMaterial({color:0x2e7d5b})); eg.position.copy(pcb.position); g.add(eg);
   const shield=box(1.5,0.32,1.05,0xcbd5df,{metal:0.8,rough:0.3}); shield.position.set(0.35,0.24,-0.2); g.add(shield);
@@ -169,6 +216,8 @@ function init(){
   btop.rotation.x=-Math.PI/2; btop.position.set(0,-0.01,2.55); g.add(btop);
   const bl=sprite('面包板','#7d8590'); bl.position.set(0,-0.3,3.5); bl.scale.set(1.1,0.21,1); g.add(bl);
 
+  pinElemsEsp=pinElems.slice();
+  boardMhc=buildMhcBoard(); boardMhc.visible=false; scene.add(boardMhc);
   dyn=new THREE.Group(); scene.add(dyn);
   buildBar(); loadScene('siren');
   bindInput(); addEventListener('resize',onResize);
@@ -194,14 +243,14 @@ function wire(p1,p2,color){
 function loadScene(key){
   simGen++; simActive=false;
   curKey=key; clearDyn();
-  const sc=SCENES[key];
+  const sc=getScenes()[key];
   sc.parts.forEach(function(pt){
     if(pt.type==='led'){
       const mat=new THREE.MeshStandardMaterial({color:pt.color,emissive:pt.color,emissiveIntensity:0.05,roughness:0.5});
       const body=new THREE.Mesh(new THREE.SphereGeometry(0.15,16,12),mat); body.position.set(pt.x,0.12,2.55); body.scale.set(1,0.8,1); dyn.add(body);
       const base=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.08,16),mat); base.position.set(pt.x,-0.02,2.55); dyn.add(base);
       anim.leds.push({mat:mat,color:pt.color,x:pt.x,pin:pt.pin});
-      const p=pinByGpio[pt.pin]; if(p){ p.material.emissive.setHex(0x3ddc97); p.material.emissiveIntensity=1.2; p.scale.set(1.35,1.35,1.35);
+      const p=pinOfPart(pt); if(p){ p.material.emissive.setHex(0x3ddc97); p.material.emissiveIntensity=1.2; p.scale.set(1.35,1.35,1.35);
         if(pt.mos){
           const gm=new THREE.Mesh(new THREE.BoxGeometry(0.30,0.12,0.5), new THREE.MeshStandardMaterial({color:0x222831,roughness:0.7}));
           gm.position.set(pt.x,0.12,1.95); dyn.add(gm);
@@ -216,7 +265,7 @@ function loadScene(key){
       const mat=new THREE.MeshStandardMaterial({color:0x222222,emissive:0x666666,emissiveIntensity:0.05});
       const b=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.2,20),mat); b.position.set(pt.x,0.08,2.55); dyn.add(b);
       const top=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.02,20),new THREE.MeshStandardMaterial({color:0x111111})); top.position.set(pt.x,0.19,2.55); dyn.add(top);
-      anim.buzzer={mat:mat,pin:pt.pin}; const p=pinByGpio[pt.pin]; if(p){ p.material.emissive.setHex(0x3ddc97); p.material.emissiveIntensity=1.2; p.scale.set(1.35,1.35,1.35); wire(new THREE.Vector3(p.position.x,0.3,p.position.z),new THREE.Vector3(pt.x,0.2,2.55),0xcccccc); }
+      anim.buzzer={mat:mat,pin:pt.pin}; const p=pinOfPart(pt); if(p){ p.material.emissive.setHex(0x3ddc97); p.material.emissiveIntensity=1.2; p.scale.set(1.35,1.35,1.35); wire(new THREE.Vector3(p.position.x,0.3,p.position.z),new THREE.Vector3(pt.x,0.2,2.55),0xcccccc); }
     }
   });
   renderPanel(sc);
@@ -225,7 +274,7 @@ function renderPanel(sc){
   const panel=document.getElementById('panel');
   let h='<h2>'+sc.title+'</h2><div class="desc">'+sc.desc+'</div>';
   sc.parts.forEach(function(pt){
-    h+='<div class="pinrow"><span class="dot" style="background:'+pt.hex+'"></span>'+pt.name+'<b>GPIO '+pt.pin+'</b></div>';
+    h+='<div class="pinrow"><span class="dot" style="background:'+pt.hex+'"></span>'+pt.name+'<b>'+(pt.pinLabel||('GPIO '+pt.pin))+'</b></div>';
   });
   h+='<div class="codehdr">动手试试（可改代码 → 运行仿真）</div>';
   h+='<textarea id="codeEdit" spellcheck="false">'+sc.code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</textarea>';
@@ -286,15 +335,27 @@ function runCode(){
   }catch(e){ addLog('⚠️ 编译错误: '+e.message); simActive=false; }
 }
 function buildBar(){
-  const names={siren:'🚨 拉响警笛',blink:'💡 闪灯 LED',cct:'🌗 双色温灯',traffic:'🚦 交通灯',breath:'🫁 PWM 呼吸灯',rgb:'🌈 RGB 调色灯'};
+  const names = curBoard==='mhc'
+    ? {cct:'🌗 双色温灯（你的接法）',blink:'💡 闪灯 LED'}
+    : {siren:'🚨 拉响警笛',blink:'💡 闪灯 LED',cct:'🌗 双色温灯',traffic:'🚦 交通灯',breath:'🫁 PWM 呼吸灯',rgb:'🌈 RGB 调色灯'};
   let h='';
-  Object.keys(SCENES).forEach(function(k){h+='<button class="pbtn'+(k===curKey?' on':'')+'" onclick="pick(\''+k+'\')">'+names[k]+'</button>';});
+  Object.keys(getScenes()).forEach(function(k){h+='<button class="pbtn'+(k===curKey?' on':'')+'" onclick="pick(\''+k+'\')">'+names[k]+'</button>';});
   h+='<button class="pbtn" id="runbtn" onclick="toggleRun()">⏸ 暂停</button>';
   h+='<span class="hint">拖动旋转 · 滚轮缩放 · 点引脚看名字</span>';
   document.getElementById('bar').innerHTML=h;
 }
 function pick(k){ loadScene(k); buildBar(); }
 function toggleRun(){ running=!running; document.getElementById('runbtn').textContent=running?'⏸ 暂停':'▶ 运行'; }
+function switchBoard(b){
+  curBoard=b;
+  if(boardEsp) boardEsp.visible = (b!=='mhc');
+  if(boardMhc) boardMhc.visible = (b==='mhc');
+  pinElems = (b==='mhc') ? pinElemsMhc : pinElemsEsp;
+  simGen++; simActive=false;
+  var ks=Object.keys(getScenes());
+  loadScene(ks[0]); buildBar();
+  var tt=document.getElementById('tooltip'); if(tt) tt.style.display='none';
+}
 
 /* ---- camera + input ---- */
 function updateCam(){
@@ -345,6 +406,7 @@ function loop(t){
 }
 
 init();
+var qb=(location.search.match(/board=(esp|mhc)/)||[])[1]; if(qb==='mhc') switchBoard('mhc');
 var qs=(location.search.match(/scene=([a-z]+)/)||[])[1]; if(qs && SCENES[qs]){ pick(qs); }
 if(location.search.indexOf('autorun')>=0){ setTimeout(function(){ runCode(); }, 500); }
 </script>
