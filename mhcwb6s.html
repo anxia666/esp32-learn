@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MHCWB6S-B 引脚页 · GPIO 速查 · 双色温灯接线</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#0d1117;color:#e6edf3;font:16px/1.65 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+a{color:#58a6ff;text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+header.nav{position:sticky;top:0;z-index:60;background:rgba(13,17,23,.92);backdrop-filter:blur(10px);border-bottom:1px solid #21262d}
+.nav-in{display:flex;align-items:center;gap:22px;height:56px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:17px}
+.nav-links{display:flex;gap:16px;font-size:14px}
+.nav-links a{color:#9fb0c3}
+section{padding:50px 0;border-top:1px solid #1b2430}
+.kicker{letter-spacing:.18em;font-size:12px;color:#3ddc97;font-weight:700}
+h1{font-size:44px;margin:8px 0 12px}
+h2{font-size:30px;margin:6px 0 10px}
+p.lead{color:#9fb0c3;max-width:780px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:20px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;padding-top:34px}
+.stats{display:flex;gap:28px;margin-top:18px;color:#7d8590;font-size:13px}.stats b{display:block;font-size:22px;color:#e6edf3}
+/* board */
+.boardwrap{display:grid;grid-template-columns:420px 1fr;gap:26px;align-items:start}
+.board{position:relative;background:#1b4a3a;border:2px solid #2e7d5b;border-radius:14px;padding:92px 0 66px;min-height:600px;box-shadow:0 14px 44px rgba(0,0,0,.5)}
+.ant{position:absolute;top:8px;left:24%;width:52%;height:74px;background:#15181c;border:2px solid #333;border-radius:4px}
+.ant:after{content:"天线 / PCB ANTENNA";position:absolute;left:0;right:0;top:28px;text-align:center;color:#555;font-size:10px}
+.pin-col{position:absolute;top:96px;display:flex;flex-direction:column;gap:4px}
+.pin-col.left{left:8px}
+.pin-col.right{right:8px}
+.bpin{width:120px;height:25px;border-radius:4px;border:1px solid #2f3b48;background:#0f1920;color:#c9d1d9;font:12px/1 ui-monospace,Menlo,monospace;display:flex;align-items:center;justify-content:space-between;padding:0 6px;cursor:pointer}
+.bpin:hover{border-color:#58a6ff}.bpin.sel{outline:2px solid #3ddc97}
+.bpin.k-safe{border-left:3px solid #3ddc97}.bpin.k-input{border-left:3px solid #bc8cff}.bpin.k-strap{border-left:3px solid #d29922}.bpin.k-uart{border-left:3px solid #58a6ff}.bpin.k-power{border-left:3px solid #6e7681}.bpin.k-spec{border-left:3px solid #f85149}
+.toppads{position:absolute;top:78px;left:95px;right:95px;display:flex;justify-content:space-between;color:#9fb0c3;font:11px ui-monospace,monospace}
+.botpads{position:absolute;bottom:8px;left:70px;right:70px;display:flex;gap:6px;justify-content:center}
+.bpin.small{width:64px;height:22px;display:block;text-align:center;line-height:22px;font-size:11px}
+.bnote{text-align:center;color:#6e7681;font-size:12px;margin-top:8px}
+/* detail */
+.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-right:6px}
+.b-safe{background:#12331f;color:#3ddc97}.b-input{background:#2d1f45;color:#bc8cff}.b-strap{background:#3a2c08;color:#d29922}.b-uart{background:#102a43;color:#58a6ff}.b-power{background:#21262d;color:#9fb0c3}.b-spec{background:#3d1515;color:#ff7b72}
+.kv{display:grid;grid-template-columns:90px 1fr;gap:6px 12px;font-size:14px;margin-top:12px}.kv dt{color:#7d8590}.kv dd{margin:0}
+.warnbox{margin-top:12px;padding:10px 12px;border-radius:8px;background:#2d1d0a;border:1px solid #6b4e16;color:#e3b341;font-size:13px}
+.okbox{margin-top:12px;padding:10px 12px;border-radius:8px;background:#0d2a1c;border:1px solid #1b5f3f;color:#56d364;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:16px}
+th,td{padding:7px 9px;border-bottom:1px solid #21262d;text-align:left}
+th{color:#7d8590;font-size:12px}
+tr:hover td{background:#161b22}
+td.mono{font-family:ui-monospace,Menlo,monospace}
+.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.rule{border:1px solid #30363d;border-radius:12px;padding:14px 16px;background:#161b22}
+.rule h3{margin:0 0 6px;font-size:17px}.rule p{margin:0;color:#9fb0c3;font-size:14px}
+.rule.bad{border-color:#6e2b2b}.rule.warn{border-color:#6b4e16}.rule.ok{border-color:#1b5f3f}
+pre{overflow:auto;background:#0b1016;border:1px solid #21262d;border-radius:8px;padding:14px;font:12.5px/1.55 ui-monospace,Menlo,monospace;color:#c9d1d9}
+.imgs{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.imgs img{width:100%;border-radius:10px;border:1px solid #30363d}
+figcaption{color:#7d8590;font-size:12px;margin-top:4px}
+.tag{display:inline-block;background:#1f2937;border:1px solid #30363d;border-radius:999px;padding:2px 9px;font-size:12px;color:#9fb0c3;margin-right:4px}
+footer{border-top:1px solid #21262d;padding:24px 0;color:#6e7681;font-size:13px}
+@media(max-width:900px){.hero,.boardwrap,.rules,.imgs{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap nav-in">
+  <span class="brand">🧩 MHCWB6S-B 引脚页</span>
+  <nav class="nav-links"><a href="index.html">← ESP32 学习站</a><a href="#pins">引脚</a><a href="#rules">铁律</a><a href="#lamp">双色温灯接线</a><a href="#flash">刷机</a></nav>
+</div></header>
+<main>
+<section class="hero wrap" id="top">
+  <div>
+    <div class="kicker">GT-MHCWB6G-B · CH-400SL-L57A</div>
+    <h1>MHCWB6S-B<br>你的那块 WiFi 模块</h1>
+    <p class="lead">按你拍的板子丝印做的专属引脚页：左排 10 脚、顶排 4 个复名点、底部 5 个焊盘。点引脚看能不能用、怎么接。</p>
+    <div class="stats"><span><b>10</b>左排引脚</span><span><b>4</b>顶排复名</span><span><b>5</b>底部焊盘</span><span><b>3.3V</b>只能这个电压</span></div>
+  </div>
+  <div class="card"><img src="mhcwb6s_photo.jpg" alt="MHCWB6S-B 模块照片" style="width:100%;border-radius:8px"><div style="color:#7d8590;font-size:12px;margin-top:6px">你拍的实物：丝印 GT-MHCWB6G-B / CH-400SL-L57A / K1 / CN2</div></div>
+</section>
+
+<section class="wrap" id="pins">
+  <div class="kicker">PINOUT</div>
+  <h2>丝印引脚图（点一下）</h2>
+  <div class="boardwrap">
+    <div>
+      <div class="board">
+        <div class="ant"></div>
+        <div class="toppads"><span>IO6:RD8</span><span>IO1:RD7</span><span>IO3:RD4</span><span>IO10:RD3</span></div>
+        <div class="pin-col left" id="colLeft"></div>
+        <div class="botpads" id="botpads"></div>
+      </div>
+      <div class="bnote">左排丝印从上到下：IO4 IO5 IO6 IO1 IO7 IO0 IO3 IO10 GND VCC<br>底部：VCC GND TX RX IO9 ｜ 顶排：IO6:RD8 · IO1:RD7 · IO3:RD4 · IO10:RD3</div>
+    </div>
+    <div class="card" id="pinDetail">
+      <h3>点一个引脚</h3>
+      <p style="color:#9fb0c3">比如点 <b>IO4</b>、<b>IO6</b>、<b>IO0</b>。右边也会同步给说明。</p>
+    </div>
+  </div>
+
+  <table id="pinTable"><thead><tr><th>丝印</th><th>类别</th><th>能做什么</th><th>说明</th></tr></thead><tbody></tbody></table>
+
+  <p style="color:#7d8590;font-size:12px;margin-top:12px">提示：这张图按你拍的实物丝印整理。板上没看到 IO2（没引出）。最终以实测为准。</p>
+</section>
+
+<section class="wrap" id="rules">
+  <div class="kicker">RULES · 5 条铁律</div>
+  <h2>这块板别踩的坑</h2>
+  <div class="rules">
+    <div class="rule bad"><h3>⛔ VCC 只吃 3.3–3.6V</h3><p>这板没 LDO，VCC 直连芯片。5V 会烧。用 MP1584 调到 3.5V 给它。</p></div>
+    <div class="rule bad"><h3>⛔ IO0 / KEY 别接负载</h3><p>IO0 拉低 = 刷机模式；K1/KEY 是刷机键（对地）。接了负载会起不来。</p></div>
+    <div class="rule warn"><h3>⚠️ IO1 / IO3 留给串口</h3><p>IO1=U0TXD、IO3=U0RXD，烧录 / 看日志用。尽量别占。</p></div>
+    <div class="rule ok"><h3>✅ 推荐随便用：IO4 / IO5 / IO6 / IO7</h3><p>普通 GPIO、都支持 PWM。你现在的接法：色温 PWM = IO4，亮度 PWM = IO6。</p></div>
+    <div class="rule warn"><h3>⚠️ IO9 / IO10 少碰</h3><p>IO9 是 SD_ DATA_2 这类特殊脚，IO10 备用。要用先实测。</p></div>
+    <div class="rule ok"><h3>🟢 共地</h3><p>VCC 那一侧 = 3.3V 供电；GND 要跟 MP1584 / 24V 电源 / MOS 的 S 共地。</p></div>
+  </div>
+  <div class="warnbox" style="margin-top:16px">⚠️ 别把 ESP32 的引脚规则往这块板上套：ESP32 是「GPIO6–11 是 flash 不能用」，你这块是 ESP8266 系模块、丝印的 IO 编号不走那套 —— 你的 IO6 是普通 IO，可以用。</div>
+</section>
+
+<section class="wrap" id="lamp">
+  <div class="kicker">你的双色温灯改造 · 当前接线</div>
+  <h2>双色温灯改 ESP 控制（方案 C）</h2>
+  <div class="card">
+<div style="font-family:ui-monospace,Menlo,monospace;font-size:13px;white-space:pre-wrap">
+IO4 (色温 PWM) ──[220Ω]── G ── IRLZ44N #1 ── D→冷/暖灯珠   (S→GND, G─10k→S)
+IO6 (亮度 PWM) ──[220Ω]── G ── IRLZ44N #2 ── D→另一路灯珠
+24V/DC 电源 → 灯珠板公共正极；灯珠负极 → MOS 的 D
+</div>
+    <p style="color:#9fb0c3;font-size:14px;margin-top:14px">关灯强制熄灭（纯硬件，不靠固件）：用 亮度PWM → RC → Q1 → Q2 把色温通道的栅极拉 0。接线图见下。</p>
+    <img src="wiring_off_guard.png" alt="关灯强制熄灭接线图" style="width:100%;max-width:960px;border-radius:10px;border:1px solid #30363d">
+  </div>
+</section>
+
+<section class="wrap" id="flash">
+  <div class="kicker">FLASH / 救砖</div>
+  <h2>刷机接线（USB-TTL）</h2>
+  <pre>USB-TTL TX  ──► 模块 RX（丝印 IO3 / U0RXD）
+USB-TTL RX  ──► 模块 TX（丝印 IO1 / U0TXD）
+USB-TTL 3.3V ─► VCC
+USB-TTL GND ──► GND
+
+进刷机模式：IO0 拉低（对 GND）再上电 → 松开 IO0
+（板上 K1/KEY 就是干这个的）</pre>
+  <p style="color:#7d8590;font-size:13px">⚠️ USB-TTL 的 TX/RX 要交叉；不要用 5V 的 USB-TTL 给 VCC 供电。</p>
+</section>
+</main>
+<footer class="wrap">MHCWB6S-B 引脚页 · 数据来自你拍的板子丝印 + 之前的引脚整理 · 实物接线前请再万用表确认</footer>
+
+<script>
+const PINS=[
+ {id:'io4',label:'IO4',kind:'safe',funcs:'普通 GPIO · PWM',note:'推荐 PWM 脚。你接的是「色温 PWM」。'},
+ {id:'io5',label:'IO5',kind:'safe',funcs:'普通 GPIO · PWM',note:'推荐 PWM 脚（备用）。你说它没输出——先 digitalWrite(HIGH) 测，见 FAQ。'},
+ {id:'io6',label:'IO6',kind:'safe',funcs:'普通 GPIO · PWM',note:'你接的是「亮度 PWM」。'},
+ {id:'io1',label:'IO1',kind:'uart',funcs:'U0TXD 串口',note:'串口 TX / 烧录；尽量留着别占。'},
+ {id:'io7',label:'IO7',kind:'safe',funcs:'普通 GPIO · PWM',note:'普通 IO，可用。'},
+ {id:'io0',label:'IO0',kind:'strap',funcs:'启动模式选择',note:'拉低 = 刷机模式。别接负载！'},
+ {id:'io3',label:'IO3',kind:'uart',funcs:'U0RXD 串口',note:'串口 RX / 烧录。'},
+ {id:'io10',label:'IO10',kind:'safe',funcs:'普通 GPIO（备用）',note:'顶部还有一个同名点：IO10:RD3。'},
+ {id:'gnd',label:'GND',kind:'power',funcs:'地',note:'0V 地。要跟电源、MOS 共地。'},
+ {id:'vcc',label:'VCC',kind:'power',funcs:'3.3V 供电',note:'只能 3.3–3.6V！没 LDO，5V 会烧。MP1584 调 3.5V 来。'},
+ {id:'io9',label:'IO9',kind:'spec',funcs:'SD_DATA_2 / 特殊',note:'尽量别用，要用先实测。'},
+ {id:'tx',label:'TX',kind:'uart',funcs:'同 IO1（U0TXD）',note:'底部焊盘，同 IO1。'},
+ {id:'rx',label:'RX',kind:'uart',funcs:'同 IO3（U0RXD）',note:'底部焊盘，同 IO3。'},
+ {id:'key',label:'K1/KEY',kind:'strap',funcs:'刷机键',note:'对地触发：按住再上电 = 进刷机模式。'}
+];
+const KMAP={safe:['安全 IO','b-safe'],uart:['串口','b-uart'],strap:['启动脚','b-strap'],power:['电源','b-power'],spec:['特殊','b-spec']};
+const LEFT=['io4','io5','io6','io1','io7','io0','io3','io10','gnd','vcc'];
+const BOT=['vcc','gnd','tx','rx','io9'];
+document.getElementById('colLeft').innerHTML=LEFT.map(function(id){var p=PINS.find(function(x){return x.id===id});return '<button class="bpin k-'+p.kind+'" onClick="showPin(\''+id+'\')"><b>'+p.label+'</b></button>';}).join('');
+document.getElementById('botpads').innerHTML=BOT.map(function(id){var p=PINS.find(function(x){return x.id===id});return '<button class="bpin small k-'+p.kind+'" onClick="showPin(\''+id+'\')">'+p.label+'</button>';}).join('');
+function showPin(id){
+  var p=PINS.find(function(x){return x.id===id}); var k=KMAP[p.kind];
+  document.querySelectorAll('.bpin.sel').forEach(function(e){e.classList.remove('sel')});
+  var h='<h3>'+p.label+' <span class="badge '+k[1]+'">'+k[0]+'</span></h3>';
+  h+='<dl class="kv"><dt>能做什么</dt><dd>'+p.funcs+'</dd><dt>说明</dt><dd>'+p.note+'</dd></dl>';
+  if(p.kind==='strap') h+='<div class="warnbox">⚠️ 启动脚：上电被采样 —— 不接负载 / 别拉低。</div>';
+  if(p.kind==='uart') h+='<div class="warnbox">⚠️ 串口脚：留给烧录 & 日志。</div>';
+  if(p.kind==='safe') h+='<div class="okbox">✅ 可作普通 IO / PWM。</div>';
+  if(p.id==='vcc') h+='<div class="warnbox">⚠️ 3.3–3.6V 专用！</div>';
+  document.getElementById('pinDetail').innerHTML=h;
+}
+var tb='';
+PINS.forEach(function(p){var k=KMAP[p.kind]; tb+='<tr onClick="showPin(\''+p.id+'\')" style="cursor:pointer"><td class="mono">'+p.label+'</td><td><span class="badge '+k[1]+'">'+k[0]+'</span></td><td>'+p.funcs+'</td><td>'+p.note+'</td></tr>';});
+document.querySelector('#pinTable tbody').innerHTML=tb;
+</script>
+</body>
+</html>
