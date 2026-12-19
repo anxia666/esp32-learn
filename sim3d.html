@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP32 3D 模拟器 · 拖拽旋转 + 会闪的电路</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0f16;color:#e6edf3;font:15px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+#cv{display:block;width:100vw;height:100vh;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+.topbar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:16px;padding:10px 18px;font-size:14px;
+  background:linear-gradient(#0a0f16cc,#0a0f1600);z-index:5}
+.logo{font-weight:800;font-size:17px}
+.topbar a{color:#9fb0c3;text-decoration:none;margin-right:12px}.topbar a:hover{color:#fff}
+.panel{position:fixed;top:52px;right:14px;width:310px;max-height:calc(100vh - 120px);overflow:auto;
+  background:#161b22e8;border:1px solid #30363d;border-radius:12px;padding:14px 16px;z-index:5}
+.panel h2{margin:0 0 4px;font-size:18px}
+.panel .desc{color:#9fb0c3;font-size:13px;margin-bottom:8px}
+.pinrow{display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0;padding:5px 8px;border:1px solid #30363d;border-radius:7px;background:#0f141a}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.pinrow b{margin-left:auto;font-family:ui-monospace,Menlo,monospace;color:#3ddc97}
+pre{background:#0b1016;border:1px solid #21262d;border-radius:8px;padding:10px;font:11.5px/1.45 ui-monospace,Menlo,monospace;color:#c9d1d9;overflow:auto;max-height:210px;white-space:pre}
+.bottom{position:fixed;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;z-index:5;pointer-events:none}
+.bottom .inner{background:#161b22e8;border:1px solid #30363d;border-radius:999px;padding:6px 10px;display:flex;gap:6px;pointer-events:auto;align-items:center}
+.pbtn{background:#21262d;border:1px solid #30363d;color:#e6edf3;border-radius:999px;padding:5px 12px;cursor:pointer;font-size:12.5px}
+.pbtn:hover{background:#30363d}.pbtn.on{background:#1f6feb;border-color:#1f6feb}
+.hint{color:#7d8590;font-size:12px;padding:0 6px}
+#tooltip{position:fixed;display:none;pointer-events:none;z-index:10;background:#0b1016ee;border:1px solid #3ddc97;color:#e6edf3;border-radius:6px;padding:3px 8px;font-size:12px}
+@media(max-width:800px){.panel{display:none}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="topbar">
+  <span class="logo">🧊 ESP32 3D 模拟器</span>
+  <span><a href="index.html">← ESP32 学习站</a><a href="wiring.html">接线图生成器</a><a href="mhcwb6s.html">MHCWB6S 页</a></span>
+</div>
+<div class="panel" id="panel"></div>
+<div class="bottom"><div class="inner" id="bar"></div></div>
+<div id="tooltip"></div>
+
+<script src="three.min.js"></script>
+<script>
+/* ================= scene definitions ================= */
+const SCENES={
+ siren:{
+  title:'拉响警笛 · Dual Beacon + Sweeping Tone',
+  desc:'红（GPIO16）蓝（GPIO18）双灯高速交替爆闪，同时蜂鸣器（GPIO25）发出警笛扫频音效。',
+  parts:[
+   {type:'led', name:'红 LED', pin:16, color:0xff3333, hex:'#ff3333', x:-1.35},
+   {type:'led', name:'蓝 LED', pin:18, color:0x3399ff, hex:'#3399ff', x:0},
+   {type:'buzzer', name:'蜂鸣器', pin:25, color:0x999999, hex:'#999999', x:1.35}
+  ],
+  code:'#define RED 16\n#define BLU 18\n#define BUZ 25\n\nvoid setup() {\n  pinMode(RED, OUTPUT);\n  pinMode(BLU, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(RED, HIGH); digitalWrite(BLU, LOW);\n  tone(BUZ, 1200, 180); delay(220);\n  digitalWrite(RED, LOW); digitalWrite(BLU, HIGH);\n  tone(BUZ, 780, 180); delay(220);\n}'
+ },
+ blink:{
+  title:'闪灯 · Blink',
+  desc:'最经典的第一个程序：GPIO18 上的 LED 一秒闪两次。',
+  parts:[{type:'led', name:'LED 指示灯', pin:18, color:0xffcc33, hex:'#ffcc33', x:0}],
+  code:'#define LED 18\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED, HIGH);\n  delay(500);\n  digitalWrite(LED, LOW);\n  delay(500);\n}'
+ },
+ cct:{
+  title:'双色温灯 · 2 路 PWM',
+  desc:'暖光 GPIO25 + 冷光 GPIO26 两路 PWM 配比=色温；总占空=亮度。你 220V 双色温灯的方案 C。',
+  parts:[
+   {type:'led', name:'暖光', pin:25, color:0xffaa33, hex:'#ffaa33', x:-0.8},
+   {type:'led', name:'冷光', pin:26, color:0x99ccff, hex:'#99ccff', x:0.8}
+  ],
+  code:'const int WARM=25, COOL=26;\n\nvoid setup(){\n  ledcAttach(WARM, 1000, 10);\n  ledcAttach(COOL, 1000, 10);\n}\n\nvoid loop(){\n  // bright 0-100, ct 0=全暖 100=全冷\n  int bright=80, ct=30;\n  ledcWrite(WARM, bright*(100-ct)/100*10.24);\n  ledcWrite(COOL, bright*ct/100*10.24);\n  delay(1000);\n}'
+ }
+};
+
+/* ================= three.js base ================= */
+let scene,camera,renderer,dyn,anim={leds:[],buzzer:null};
+let theta=0.02, phi=0.82, radius=11, target=new THREE.Vector3(0,0.2,0.9);
+let running=true, curKey='siren';
+const raycaster=new THREE.Raycaster(), mouse=new THREE.Vector2();
+let pinElems=[], pinByGpio={};
+
+const LEFT=[['EN',null],['VP',36],['VN',39],['D34',34],['D35',35],['D32',32],['D33',33],['D25',25],['D26',26],['D27',27],['D14',14],['D12',12],['D13',13],['GND',null],['VIN',null]];
+const RIGHT=[['D23',23],['D22',22],['TX0',1],['RX0',3],['D21',21],['D19',19],['D18',18],['D5',5],['TX2',17],['RX2',16],['D4',4],['D2',2],['D15',15],['GND',null],['3V3',null]];
+
+function box(w,h,d,color,opts){
+  opts=opts||{};
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:color,roughness:opts.rough!==undefined?opts.rough:0.6,metalness:opts.metal||0.1,emissive:opts.emissive||0x000000,emissiveIntensity:opts.ei||0}));
+  return m;
+}
+function sprite(text,color){
+  const c=document.createElement('canvas'); c.width=1024; c.height=160;
+  const x=c.getContext('2d'); x.fillStyle='rgba(0,0,0,0)'; x.fillRect(0,0,512,96);
+  x.font='bold 60px system-ui'; x.fillStyle=color||'#e6edf3'; x.textAlign='center'; x.textBaseline='middle';
+  x.fillText(text,512,80);
+  const t=new THREE.CanvasTexture(c);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));
+  s.scale.set(2.8,0.44,1);
+  return s;
+}
+
+function init(){
+  const cv=document.getElementById('cv');
+  renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setSize(innerWidth,innerHeight);
+  scene=new THREE.Scene(); scene.background=new THREE.Color(0x0a0f16);
+  camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,0.1,200);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x223344,1.05));
+  const d=new THREE.DirectionalLight(0xffffff,1.7); d.position.set(4,9,7); scene.add(d);
+  const d2=new THREE.DirectionalLight(0x66aaee,0.5); d2.position.set(-6,3,-5); scene.add(d2);
+
+  /* ---- static PCB ---- */
+  const g=new THREE.Group(); scene.add(g);
+  const pcb=box(5,0.16,2.8,0x155243,{rough:0.8,metal:0.05}); pcb.position.y=-0.08; g.add(pcb);
+  const eg=new THREE.LineSegments(new THREE.EdgesGeometry(pcb.geometry),new THREE.LineBasicMaterial({color:0x2e7d5b})); eg.position.copy(pcb.position); g.add(eg);
+  const shield=box(1.5,0.32,1.05,0xcbd5df,{metal:0.8,rough:0.3}); shield.position.set(0.35,0.24,-0.2); g.add(shield);
+  const ant=box(1.0,0.1,0.45,0x22272e); ant.position.set(0.35,0.18,0.76); g.add(ant);
+  const usb=box(0.5,0.2,0.24,0x9aa4ae,{metal:0.4}); usb.position.set(-2.45,0.05,0); g.add(usb);
+  const lbl=sprite('ESP32-WROOM-32 DevKit V1','#e6edf3'); lbl.position.set(0,1.15,0); lbl.scale.set(2.6,0.49,1); g.add(lbl);
+
+  /* pins */
+  const xs=[]; for(let i=0;i<15;i++) xs.push(-2.1+i*0.3);
+  const pg=new THREE.BoxGeometry(0.16,0.14,0.32);
+  function addRow(arr,z){
+    arr.forEach(function(it,i){
+      const lab=it[0], gp=it[1];
+      const mat=new THREE.MeshStandardMaterial({color:0xd4af37,metalness:0.8,roughness:0.3,emissive:0x000000,emissiveIntensity:0});
+      const p=new THREE.Mesh(pg,mat); p.position.set(xs[i],0.2,z);
+      p.userData={label:lab,gpio:gp}; g.add(p); pinElems.push(p); if(gp!==null) pinByGpio[gp]=p;
+    });
+  }
+  addRow(LEFT,-1.05); addRow(RIGHT,1.05);
+
+  /* breadboard */
+  const bb=box(5,0.2,1.6,0xf0f0e8,{rough:0.9}); bb.position.set(0,-0.12,2.55); g.add(bb);
+  const bc=document.createElement('canvas'); bc.width=512; bc.height=164; const bx=bc.getContext('2d');
+  bx.fillStyle='#f0f0e8'; bx.fillRect(0,0,512,164); bx.fillStyle='#c9c9c0';
+  for(let i=0;i<32;i++) for(let j=0;j<10;j++) bx.fillRect(10+i*15.5,10+j*15,4,4);
+  const bt=new THREE.CanvasTexture(bc);
+  const btop=new THREE.Mesh(new THREE.PlaneGeometry(5,1.6),new THREE.MeshStandardMaterial({map:bt,roughness:0.9}));
+  btop.rotation.x=-Math.PI/2; btop.position.set(0,-0.01,2.55); g.add(btop);
+  const bl=sprite('面包板','#7d8590'); bl.position.set(0,-0.3,3.5); bl.scale.set(1.1,0.21,1); g.add(bl);
+
+  dyn=new THREE.Group(); scene.add(dyn);
+  buildBar(); loadScene('siren');
+  bindInput(); addEventListener('resize',onResize);
+  requestAnimationFrame(loop);
+}
+
+/* ---- dynamic scene ---- */
+function clearDyn(){
+  while(dyn.children.length) dyn.remove(dyn.children[0]);
+  anim={leds:[],buzzer:null};
+  pinElems.forEach(function(p){p.material.emissive.setHex(0x000000); p.material.emissiveIntensity=0; p.scale.set(1,1,1);});
+}
+function wire(p1,p2,color){
+  const mid=new THREE.Vector3((p1.x+p2.x)/2,Math.max(p1.y,p2.y)+0.85,(p1.z+p2.z)/2);
+  const curve=new THREE.QuadraticBezierCurve3(p1,mid,p2);
+  const geo=new THREE.TubeGeometry(curve,24,0.025,6,false);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:color}));
+  dyn.add(m);
+  /* small 220Ω resistor box at wire mid */
+  const rb=box(0.22,0.09,0.09,0xd6c08a); rb.position.copy(mid); dyn.add(rb);
+  return m;
+}
+function loadScene(key){
+  curKey=key; clearDyn();
+  const sc=SCENES[key];
+  sc.parts.forEach(function(pt){
+    if(pt.type==='led'){
+      const mat=new THREE.MeshStandardMaterial({color:pt.color,emissive:pt.color,emissiveIntensity:0.05,roughness:0.5});
+      const body=new THREE.Mesh(new THREE.SphereGeometry(0.15,16,12),mat); body.position.set(pt.x,0.12,2.55); body.scale.set(1,0.8,1); dyn.add(body);
+      const base=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.08,16),mat); base.position.set(pt.x,-0.02,2.55); dyn.add(base);
+      anim.leds.push({mat:mat,color:pt.color,x:pt.x});
+      const p=pinByGpio[pt.pin]; if(p){ p.material.emissive.setHex(0x3ddc97); p.material.emissiveIntensity=1.2; p.scale.set(1.35,1.35,1.35);
+        wire(new THREE.Vector3(p.position.x,0.3,p.position.z),new THREE.Vector3(pt.x,0.22,2.55),pt.color); }
+    } else if(pt.type==='buzzer'){
+      const mat=new THREE.MeshStandardMaterial({color:0x222222,emissive:0x666666,emissiveIntensity:0.05});
+      const b=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.2,20),mat); b.position.set(pt.x,0.08,2.55); dyn.add(b);
+      const top=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.02,20),new THREE.MeshStandardMaterial({color:0x111111})); top.position.set(pt.x,0.19,2.55); dyn.add(top);
+      anim.buzzer={mat:mat}; const p=pinByGpio[pt.pin]; if(p){ p.material.emissive.setHex(0x3ddc97); p.material.emissiveIntensity=1.2; p.scale.set(1.35,1.35,1.35); wire(new THREE.Vector3(p.position.x,0.3,p.position.z),new THREE.Vector3(pt.x,0.2,2.55),0xcccccc); }
+    }
+  });
+  renderPanel(sc);
+}
+function renderPanel(sc){
+  const panel=document.getElementById('panel');
+  let h='<h2>'+sc.title+'</h2><div class="desc">'+sc.desc+'</div>';
+  sc.parts.forEach(function(pt){
+    h+='<div class="pinrow"><span class="dot" style="background:'+pt.hex+'"></span>'+pt.name+'<b>GPIO '+pt.pin+'</b></div>';
+  });
+  h+='<pre>'+sc.code.replace(/</g,'&lt;')+'</pre>';
+  panel.innerHTML=h;
+}
+function buildBar(){
+  const names={siren:'🚨 拉响警笛',blink:'💡 闪灯 LED',cct:'🌗 双色温灯'};
+  let h='';
+  Object.keys(SCENES).forEach(function(k){h+='<button class="pbtn'+(k===curKey?' on':'')+'" onclick="pick(\''+k+'\')">'+names[k]+'</button>';});
+  h+='<button class="pbtn" id="runbtn" onclick="toggleRun()">⏸ 暂停</button>';
+  h+='<span class="hint">拖动旋转 · 滚轮缩放 · 点引脚看名字</span>';
+  document.getElementById('bar').innerHTML=h;
+}
+function pick(k){ loadScene(k); buildBar(); }
+function toggleRun(){ running=!running; document.getElementById('runbtn').textContent=running?'⏸ 暂停':'▶ 运行'; }
+
+/* ---- camera + input ---- */
+function updateCam(){
+  camera.position.set(target.x+radius*Math.sin(theta)*Math.cos(phi), target.y+radius*Math.sin(phi), target.z+radius*Math.cos(theta)*Math.cos(phi));
+  camera.lookAt(target);
+}
+let down=false,lx=0,ly=0;
+function bindInput(){
+  const cv=document.getElementById('cv');
+  cv.addEventListener('pointerdown',function(e){down=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',function(e){
+    if(down){theta-=(e.clientX-lx)*0.006; phi=Math.max(0.2,Math.min(1.45,phi-(e.clientY-ly)*0.005)); lx=e.clientX; ly=e.clientY; updateCam();}
+    hover(e);
+  });
+  cv.addEventListener('pointerup',function(){down=false;});
+  cv.addEventListener('pointerleave',function(){document.getElementById('tooltip').style.display='none';});
+  cv.addEventListener('wheel',function(e){e.preventDefault(); radius=Math.max(6,Math.min(24,radius*Math.exp(e.deltaY*0.001))); updateCam();},{passive:false});
+  updateCam();
+}
+function hover(e){
+  const tt=document.getElementById('tooltip');
+  mouse.x=(e.clientX/innerWidth)*2-1; mouse.y=-(e.clientY/innerHeight)*2+1;
+  raycaster.setFromCamera(mouse,camera);
+  const hits=raycaster.intersectObjects(pinElems,false);
+  if(hits.length){ const u=hits[0].object.userData; tt.style.display='block'; tt.style.left=(e.clientX+14)+'px'; tt.style.top=(e.clientY+10)+'px'; tt.textContent=u.label+(u.gpio!==null?' · GPIO '+u.gpio:'')+'（点我看引脚页）'; }
+  else tt.style.display='none';
+}
+function onResize(){ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); }
+
+/* ---- loop ---- */
+let last=0;
+function loop(t){
+  requestAnimationFrame(loop);
+  if(!running){ renderer.render(scene,camera); return; }
+  const ms=performance.now();
+  if(curKey==='siren'){
+    const cyc=ms%440<220;
+    if(anim.leds[0]) anim.leds[0].mat.emissiveIntensity=cyc?2.5:0.03;
+    if(anim.leds[1]) anim.leds[1].mat.emissiveIntensity=cyc?0.03:2.5;
+    if(anim.buzzer) anim.buzzer.mat.emissiveIntensity=0.15+0.35*Math.abs(Math.sin(ms/60));
+  } else if(curKey==='blink'){
+    const on=(ms%1000)<500; if(anim.leds[0]) anim.leds[0].mat.emissiveIntensity=on?2.5:0.03;
+  } else if(curKey==='cct'){
+    const k=(Math.sin(ms/1500)+1)/2; if(anim.leds[0]) anim.leds[0].mat.emissiveIntensity=0.05+2*k; if(anim.leds[1]) anim.leds[1].mat.emissiveIntensity=0.05+2*(1-k);
+  }
+  renderer.render(scene,camera);
+}
+
+init();
+</script>
+</body>
+</html>
