@@ -107,13 +107,18 @@ const COMPS = [
  {id:'lamp', icon:'💡', name:'双色温灯（2 路 PWM）', hint:'暖光/冷光 各→220Ω→IRLZ44N 栅极', power:'GND（共地）',
   fields:[{k:'warm',label:'暖光 PWM',note:'220Ω → 暖路 IRLZ44N G'},{k:'cool',label:'冷光 PWM',note:'220Ω → 冷路 IRLZ44N G'}]},
  {id:'relay', icon:'⚡', name:'继电器模块', hint:'IN → GPIO，VCC 5V，GND', power:'5V · GND',
-  fields:[{k:'sig',label:'IN 脚',note:'IN'}]}
+  fields:[{k:'sig',label:'IN 脚',note:'IN'}]},
+ {id:'led_r', icon:'🔴', name:'红色 LED', hint:'GPIO → 220Ω → 红LED+ → LED− → GND', power:'GND',
+  fields:[{k:'sig',label:'信号脚',note:'220Ω → 红 LED+'}]},
+ {id:'led_b', icon:'🔵', name:'蓝色 LED', hint:'GPIO → 220Ω → 蓝LED+ → LED− → GND', power:'GND',
+  fields:[{k:'sig',label:'信号脚',note:'220Ω → 蓝 LED+'}]}
 ];
 const PRESETS = {
   blink:{name:'闪灯 LED',comps:['led'],pins:{led:['18']}},
   btnled:{name:'按键 + LED',comps:['btn','led'],pins:{btn:['4'],led:['18']}},
   dhtoled:{name:'温湿度 + OLED',comps:['dht','oled'],pins:{dht:['4'],oled:['21','22']}},
-  lamp:{name:'双色温灯',comps:['lamp'],pins:{lamp:['25','26']}}
+  lamp:{name:'双色温灯',comps:['lamp'],pins:{lamp:['25','26']}},
+  siren:{name:'🚨 拉响警笛（learn-esp32 第5课）',comps:['led_r','led_b','buzzer'],pins:{led_r:['16'],led_b:['18'],buzzer:['25']}}
 };
 
 let curBoard='esp32';
