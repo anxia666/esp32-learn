@@ -26,6 +26,9 @@ pre{background:#0b1016;border:1px solid #21262d;border-radius:8px;padding:10px;f
 .pbtn{background:#21262d;border:1px solid #30363d;color:#e6edf3;border-radius:999px;padding:5px 12px;cursor:pointer;font-size:12.5px}
 .pbtn:hover{background:#30363d}.pbtn.on{background:#1f6feb;border-color:#1f6feb}
 .hint{color:#7d8590;font-size:12px;padding:0 6px}
+textarea{width:100%;height:190px;background:#0b1016;border:1px solid #21262d;color:#c9d1d9;border-radius:8px;font:11.5px/1.45 ui-monospace,Menlo,monospace;padding:8px;resize:vertical}
+.codehdr{font-weight:700;margin:12px 0 6px;font-size:14px}
+.simlog{white-space:pre-wrap;color:#3ddc97;font-size:12px;min-height:16px;margin-top:6px}
 #tooltip{position:fixed;display:none;pointer-events:none;z-index:10;background:#0b1016ee;border:1px solid #3ddc97;color:#e6edf3;border-radius:6px;padding:3px 8px;font-size:12px}
 @media(max-width:800px){.panel{display:none}}
 </style>
@@ -163,6 +166,7 @@ function wire(p1,p2,color){
   return m;
 }
 function loadScene(key){
+  simGen++; simActive=false;
   curKey=key; clearDyn();
   const sc=SCENES[key];
   sc.parts.forEach(function(pt){
@@ -170,14 +174,14 @@ function loadScene(key){
       const mat=new THREE.MeshStandardMaterial({color:pt.color,emissive:pt.color,emissiveIntensity:0.05,roughness:0.5});
       const body=new THREE.Mesh(new THREE.SphereGeometry(0.15,16,12),mat); body.position.set(pt.x,0.12,2.55); body.scale.set(1,0.8,1); dyn.add(body);
       const base=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.08,16),mat); base.position.set(pt.x,-0.02,2.55); dyn.add(base);
-      anim.leds.push({mat:mat,color:pt.color,x:pt.x});
+      anim.leds.push({mat:mat,color:pt.color,x:pt.x,pin:pt.pin});
       const p=pinByGpio[pt.pin]; if(p){ p.material.emissive.setHex(0x3ddc97); p.material.emissiveIntensity=1.2; p.scale.set(1.35,1.35,1.35);
         wire(new THREE.Vector3(p.position.x,0.3,p.position.z),new THREE.Vector3(pt.x,0.22,2.55),pt.color); }
     } else if(pt.type==='buzzer'){
       const mat=new THREE.MeshStandardMaterial({color:0x222222,emissive:0x666666,emissiveIntensity:0.05});
       const b=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.2,20),mat); b.position.set(pt.x,0.08,2.55); dyn.add(b);
       const top=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,0.02,20),new THREE.MeshStandardMaterial({color:0x111111})); top.position.set(pt.x,0.19,2.55); dyn.add(top);
-      anim.buzzer={mat:mat}; const p=pinByGpio[pt.pin]; if(p){ p.material.emissive.setHex(0x3ddc97); p.material.emissiveIntensity=1.2; p.scale.set(1.35,1.35,1.35); wire(new THREE.Vector3(p.position.x,0.3,p.position.z),new THREE.Vector3(pt.x,0.2,2.55),0xcccccc); }
+      anim.buzzer={mat:mat,pin:pt.pin}; const p=pinByGpio[pt.pin]; if(p){ p.material.emissive.setHex(0x3ddc97); p.material.emissiveIntensity=1.2; p.scale.set(1.35,1.35,1.35); wire(new THREE.Vector3(p.position.x,0.3,p.position.z),new THREE.Vector3(pt.x,0.2,2.55),0xcccccc); }
     }
   });
   renderPanel(sc);
@@ -188,8 +192,63 @@ function renderPanel(sc){
   sc.parts.forEach(function(pt){
     h+='<div class="pinrow"><span class="dot" style="background:'+pt.hex+'"></span>'+pt.name+'<b>GPIO '+pt.pin+'</b></div>';
   });
-  h+='<pre>'+sc.code.replace(/</g,'&lt;')+'</pre>';
+  h+='<div class="codehdr">动手试试（可改代码 → 运行仿真）</div>';
+  h+='<textarea id="codeEdit" spellcheck="false">'+sc.code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</textarea>';
+  h+='<div style="margin-top:6px"><button class="pbtn" onclick="runCode()">▶ 运行仿真</button> <button class="pbtn" onclick="stopSim()">⏹ 停止</button></div>';
+  h+='<div class="simlog" id="simlog"></div>';
   panel.innerHTML=h;
+}
+/* ============ 仿真：跑你改的代码（ESP32 常用 API 子集） ============ */
+var simGen=0, simActive=false;
+function addLog(s){var el=document.getElementById('simlog'); if(el) el.textContent += s+'\n';}
+function stopSim(){ simGen++; simActive=false; var el=document.getElementById('simlog'); if(el) el.textContent=''; }
+function simDelay(ms){ return new Promise(function(r){ setTimeout(r, Math.max(0,Math.min(ms,3000))); }); }
+function setLedPin(pin,v){ anim.leds.forEach(function(L){ if(L.pin===pin) L.mat.emissiveIntensity = v?2.5:0.03; }); }
+function setLedBright(pin,frac){ if(!(frac>=0)) frac=0; frac=Math.min(1,frac); anim.leds.forEach(function(L){ if(L.pin===pin) L.mat.emissiveIntensity=0.03+2.5*frac; }); }
+function grabBlock(src,name){
+  var m=src.match(new RegExp('void\\s+'+name+'\\s*\\(\\s*\\)\\s*\\{')); if(!m) return null;
+  var i=src.indexOf('{',m.index), dep=0;
+  for(var j=i;j<src.length;j++){ if(src[j]==='{')dep++; else if(src[j]==='}'){dep--; if(dep===0) return src.slice(i+1,j);} }
+  return null;
+}
+function jsify(s){
+  return s.replace(/\b(?:const\s+)?(?:int|long|float|double|byte|bool|char|unsigned(?:\s+long)?)\b\s+/g,' ')
+          .replace(/\bdelay\s*\(/g,'await delay(')
+          .replace(/\btone\s*\(/g,'await tone(')
+          .replace(/\bSerial\.println\s*\(/g,'log(')
+          .replace(/\bSerial\.printf\s*\(/g,'log(');
+}
+function runCode(){
+  stopSim(); var gen=simGen; simActive=true;
+  var src=document.getElementById('codeEdit').value;
+  try{
+    src=src.replace(/#include[^\n]*\n?/g,'');
+    src=src.replace(/#define\s+(\w+)\s+([^\n]+)/g,'const $1 = $2;');
+    var setupB=grabBlock(src,'setup'), loopB=grabBlock(src,'loop');
+    if(setupB===null||loopB===null) throw new Error('找不到 void setup() 或 void loop()');
+    var pre=jsify(src.split('void setup')[0]);
+    var setupCode=pre+'\n'+jsify(setupB), loopCode=pre+'\n'+jsify(loopB);
+    var ledcRes={};
+    var env={ HIGH:1, LOW:0, OUTPUT:1, INPUT:0, INPUT_PULLUP:2,
+      pinMode:function(p,m){}, digitalWrite:function(p,v){ setLedPin(p, v?1:0); }, digitalRead:function(p){return 0;},
+      delay:simDelay,
+      tone:async function(p,f,d){ if(anim.buzzer) anim.buzzer.mat.emissiveIntensity=1.4; await simDelay(Math.min(d||100,800)); if(anim.buzzer) anim.buzzer.mat.emissiveIntensity=0.05; },
+      noTone:function(){},
+      ledcAttach:function(p,f,r){ ledcRes[p]=r||8; },
+      ledcWrite:function(p,v){ var mx=Math.pow(2,(ledcRes[p]||8))-1; setLedBright(p, v/mx); },
+      analogWrite:function(p,v){ setLedBright(p, v/255); },
+      log:function(){ addLog(Array.prototype.slice.call(arguments).join(' ')); }
+    };
+    var AF=Object.getPrototypeOf(async function(){}).constructor;
+    var names=Object.keys(env), vals=names.map(function(k){return env[k];});
+    var setupFn=new AF(names.join(','), setupCode);
+    var loopFn=new AF(names.join(','), loopCode);
+    (async function(){
+      try{ await setupFn.apply(null,vals); while(gen===simGen && simActive){ await loopFn.apply(null,vals); } }
+      catch(e){ addLog('⚠️ 运行错误: '+e.message); simActive=false; }
+    })();
+    addLog('▶ 开始运行…');
+  }catch(e){ addLog('⚠️ 编译错误: '+e.message); simActive=false; }
 }
 function buildBar(){
   const names={siren:'🚨 拉响警笛',blink:'💡 闪灯 LED',cct:'🌗 双色温灯'};
@@ -234,6 +293,7 @@ function onResize(){ camera.aspect=innerWidth/innerHeight; camera.updateProjecti
 let last=0;
 function loop(t){
   requestAnimationFrame(loop);
+  if(simActive){ renderer.render(scene,camera); return; }
   if(!running){ renderer.render(scene,camera); return; }
   const ms=performance.now();
   if(curKey==='siren'){
@@ -250,6 +310,7 @@ function loop(t){
 }
 
 init();
+if(location.search.indexOf('autorun')>=0){ setTimeout(function(){ runCode(); }, 500); }
 </script>
 </body>
 </html>
