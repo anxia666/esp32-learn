@@ -113,7 +113,7 @@ const SCENES_MHC={
    {type:'led', name:'亮度 PWM', pin:6, pinLabel:'IO6', color:0x99ccff, hex:'#99ccff', x:0.8, mos:true}
   ],
   code:'#define TEMP 4\n#define BRIGHT 6\n\nvoid setup(){\n  ledcAttach(TEMP, 1000, 10);\n  ledcAttach(BRIGHT, 1000, 10);\n}\n\nvoid loop(){\n  ledcWrite(TEMP, 512);\n  ledcWrite(BRIGHT, 800);\n  delay(1000);\n}',
-  steps:['① 色温：IO4 → 220Ω → IRLZ44N①的 G','② IRLZ44N①：S → GND · D → 灯珠− · G–S 并 10k','③ 亮度：IO6 → 220Ω → IRLZ44N②的 G','④ IRLZ44N②：S → GND · D → 灯珠− · G–S 并 10k','⑤ 灯珠+ → 24V DC+；24V GND、ESP GND、两个 S 全部共地']
+  steps:['① 色温：IO4 → 220Ω → IRLZ44N①的 G','② IRLZ44N①：S → GND · D → 灯珠− · G–S 并 10k','③ 亮度：IO6 → 220Ω → IRLZ44N②的 G','④ IRLZ44N②：S → GND · D → 灯珠− · G–S 并 10k','⑤ 灯珠+ → 24V DC+；24V GND、ESP GND、两个 S 全部共地','⑥ 关灯：把亮度 PWM（IO6）调 0 = 全灭 —— 亮度那路才是总闸；色温 PWM 只管色温']
  },
  blink:{
   title:'闪灯 · MHCWB6S',
@@ -299,8 +299,8 @@ var simGen=0, simActive=false;
 function addLog(s){var el=document.getElementById('simlog'); if(el) el.textContent += s+'\n';}
 function stopSim(){ simGen++; simActive=false; var el=document.getElementById('simlog'); if(el) el.textContent=''; }
 function simDelay(ms){ return new Promise(function(r){ setTimeout(r, Math.max(0,Math.min(ms,3000))); }); }
-function setLedPin(pin,v){ anim.leds.forEach(function(L){ if(L.pin===pin) L.mat.emissiveIntensity = v?2.5:0.03; }); }
-function setLedBright(pin,frac){ if(!(frac>=0)) frac=0; frac=Math.min(1,frac); anim.leds.forEach(function(L){ if(L.pin===pin) L.mat.emissiveIntensity=0.03+2.5*frac; }); }
+function setLedPin(pin,v){ anim.leds.forEach(function(L){ if(L.pin===pin) L.mat.emissiveIntensity = v?2.5:0; }); }
+function setLedBright(pin,frac){ if(!(frac>=0)) frac=0; frac=Math.min(1,frac); anim.leds.forEach(function(L){ if(L.pin===pin) L.mat.emissiveIntensity=(frac<=0.001?0:0.03+2.5*frac); }); }
 function grabBlock(src,name){
   var m=src.match(new RegExp('void\\s+'+name+'\\s*\\(\\s*\\)\\s*\\{')); if(!m) return null;
   var i=src.indexOf('{',m.index), dep=0;
